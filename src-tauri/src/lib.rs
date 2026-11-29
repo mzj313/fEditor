@@ -395,13 +395,52 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Finder 通过「打开方式」启动时，路径可能早于前端监听器到达。
+/// 先缓存起来，前端就绪后主动取一次，避免冷启动丢文件。
+#[derive(Default, serde::Serialize)]
+struct OpenPathsPayload {
+    files: Vec<String>,
+    dir: Option<String>,
+}
+
+#[derive(Default)]
+struct PendingOpenPaths(std::sync::Mutex<OpenPathsPayload>);
+
+#[tauri::command]
+fn take_pending_open_paths(state: tauri::State<'_, PendingOpenPaths>) -> OpenPathsPayload {
+    std::mem::take(&mut *state.0.lock().expect("pending open paths poisoned"))
+}
+
+#[cfg(target_os = "macos")]
+fn queue_open_paths(app: &tauri::AppHandle, args: Vec<String>) {
+    let files = fs_service::files_from_args(&args);
+    let dir = fs_service::dir_from_args(&args);
+    if files.is_empty() && dir.is_none() {
+        return;
+    }
+    if let Some(state) = app.try_state::<PendingOpenPaths>() {
+        if let Ok(mut pending) = state.0.lock() {
+            pending.files.extend(files);
+            if dir.is_some() {
+                pending.dir = dir;
+            }
+        }
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.emit("open-paths-available", ());
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     hide_system_edit_menu_extras();
     // 必须在创建任何窗口之前设置，否则 Windows 会拒绝修改
     // （之后调用会返回失败，任务栏仍按 exe 路径归组）
     set_app_user_model_id(APP_USER_MODEL_ID);
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // 单实例插件必须最先注册：第二个进程启动时会转交参数并自行退出，
         // 本实例收到事件后把文件/目录转给前端打开
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -434,6 +473,7 @@ pub fn run() {
         .manage(fs_service::AppState::default())
         .manage(terminal::TerminalState::default())
         .manage(print_service::PrintState::default())
+        .manage(PendingOpenPaths::default())
         .setup(|app| {
             setup_menu(app)?;
             enable_pinch_zoom(app);
@@ -471,6 +511,7 @@ pub fn run() {
             fs_service::delete_entry,
             fs_service::cli_files,
             fs_service::cli_dir,
+            take_pending_open_paths,
             fs_service::list_audio_siblings,
             fs_service::find_lyrics,
             desktop_lyrics::toggle_desktop_lyrics,
@@ -508,6 +549,20 @@ pub fn run() {
             updater::open_release_page,
             speech::speak_word,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running fEditor");
+        .build(tauri::generate_context!())
+        .expect("error while building fEditor");
+
+    app.run(|app_handle, event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = event {
+            let args = urls
+                .iter()
+                .filter_map(|url| url.to_file_path().ok())
+                .map(|path| path.to_string_lossy().into_owned())
+                .collect();
+            queue_open_paths(app_handle, args);
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app_handle, event);
+    });
 }

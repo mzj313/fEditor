@@ -362,6 +362,33 @@ async function boot(): Promise<void> {
   syncTocVisibility();
   markStartup("界面初始化");
 
+  // 单实例转交的参数和 macOS Finder「打开方式」传来的路径走同一套处理
+  const openPathsFromSystem = async (payload: {
+    files: string[];
+    dir: string | null;
+  }): Promise<void> => {
+    const { files, dir } = payload;
+    if (dir) {
+      await tree.setRoot(dir, true).then((opened) => {
+        if (opened) syncSidebar();
+      });
+    }
+    for (const path of files) {
+      await openPath(path, true);
+    }
+  };
+
+  const drainPendingOpenPaths = async (): Promise<void> => {
+    try {
+      const payload = await invoke<{ files: string[]; dir: string | null }>(
+        "take_pending_open_paths",
+      );
+      if (payload.files.length > 0 || payload.dir) await openPathsFromSystem(payload);
+    } catch (error) {
+      console.warn("读取待打开文件失败", error);
+    }
+  };
+
   try {
     await listen<string>("menu-action", (event) => {
       void handleMenuAction(event.payload);
@@ -370,28 +397,30 @@ async function boot(): Promise<void> {
       void handlePrintDone(event.payload);
     });
     // 单实例：右键再次打开文件/文件夹时，参数由已运行实例接手
-    await listen<{ files: string[]; dir: string | null }>("second-instance-args", async (event) => {
-      const { files, dir } = event.payload;
-      if (dir) {
-        await tree.setRoot(dir, true).then((opened) => {
-          if (opened) syncSidebar();
-        });
-      }
-      for (const path of files) {
-        await openPath(path, true);
-      }
+    await listen<{ files: string[]; dir: string | null }>("second-instance-args", (event) => {
+      void openPathsFromSystem(event.payload);
+    });
+    // macOS：Finder 打开文件的路径可能早于监听器注册，启动时会再主动取一次
+    await listen("open-paths-available", () => {
+      void drainPendingOpenPaths();
     });
   } catch (error) {
     console.warn("注册菜单事件失败", error);
   }
   markStartup("菜单事件就绪");
 
-  // 会话、命令行参数与右键菜单目录互不依赖，并发取回，减少串行 IPC 等待
-  const [session, cli, cliDir] = await Promise.all([
+  // 会话、命令行参数、待打开的 Finder 文件与右键菜单目录互不依赖，并发取回
+  const [session, cli, cliDir, pendingOpen] = await Promise.all([
     loadSession(),
     invoke<string[]>("cli_files").catch(() => [] as string[]),
     invoke<string | null>("cli_dir").catch(() => null),
+    invoke<{ files: string[]; dir: string | null }>("take_pending_open_paths").catch(
+      () => ({ files: [], dir: null }),
+    ),
   ]);
+  // 冷启动双击 .md 时路径来自 macOS 的 open 事件，不会出现在命令行参数里
+  const startupFiles = [...cli, ...pendingOpen.files];
+  const startupDir = cliDir ?? pendingOpen.dir;
   markStartup("会话读取");
   if (session) {
     setRecent(session.recent ?? []);
@@ -440,12 +469,12 @@ async function boot(): Promise<void> {
   // 先让编辑器把内容显示出来，用户不必等目录扫描完成。
   // 右键菜单打开时以传入目录为工作区；其余情况恢复上次的文件夹，
   // 上次的文件夹可能已被移动或删除，恢复失败时静默忽略，不打断启动。
-  const rootToOpen = cliDir ?? session?.root ?? null;
+  const rootToOpen = startupDir ?? session?.root ?? null;
   const treeReady = rootToOpen
     ? tree.setRoot(rootToOpen, true).then(async (opened) => {
         if (!opened) return;
         // 展开集合属于上次的根目录，切换目录时不能套用
-        if (!cliDir) await tree.restoreExpanded(session?.treeExpanded ?? []);
+        if (!startupDir) await tree.restoreExpanded(session?.treeExpanded ?? []);
         syncSidebar();
         // 目录扫描期间用户可能已切换标签，这里按当前标签补一次定位高亮
         const current = store.active;
@@ -453,7 +482,7 @@ async function boot(): Promise<void> {
       })
     : Promise.resolve();
 
-  if (store.tabs.length === 0 && cli.length === 0) {
+  if (store.tabs.length === 0 && startupFiles.length === 0) {
     newTab();
   } else if (store.tabs.length > 0) {
     const target =
@@ -464,7 +493,7 @@ async function boot(): Promise<void> {
     markStartup("首屏文件就绪");
   }
 
-  for (const path of cli) {
+  for (const path of startupFiles) {
     await openPath(path, true);
   }
 
