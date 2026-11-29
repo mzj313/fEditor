@@ -1,6 +1,8 @@
 mod clipboard;
 mod desktop_lyrics;
 mod dict;
+mod disk;
+mod external;
 mod fs_service;
 mod http_client;
 mod media;
@@ -159,7 +161,7 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 "edit.findInFiles",
                 "在文件中查找…",
                 true,
-                Some("CmdOrCtrl+Shift+F"),
+                Some("CmdOrCtrl+Shift+H"),
             )?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(app, "edit.block", "列块模式", true, Some("CmdOrCtrl+Alt+B"))?,
@@ -220,7 +222,7 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 "format.document",
                 "格式化文档（JSON/YAML/TOML）",
                 true,
-                Some("CmdOrCtrl+Alt+J"),
+                Some("CmdOrCtrl+Shift+F"),
             )?,
         ],
     )?;
@@ -329,6 +331,13 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 "取色器…",
                 true,
                 Some("CmdOrCtrl+Shift+K"),
+            )?,
+            &MenuItem::with_id(
+                app,
+                "tools.system",
+                "系统信息…",
+                true,
+                Some("CmdOrCtrl+Shift+I"),
             )?,
         ],
     )?;
@@ -504,6 +513,11 @@ pub fn run() {
             fs_service::read_file_base64,
             fs_service::save_asset,
             fs_service::read_file_with_encoding,
+            fs_service::read_file_chunk,
+            disk::read_overview,
+            disk::read_disk_health_elevated,
+            external::open_external,
+            fs_service::search_in_file_range,
             fs_service::save_file,
             fs_service::path_exists,
             fs_service::create_entry,

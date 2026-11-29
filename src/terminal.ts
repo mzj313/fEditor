@@ -59,6 +59,7 @@ export class TerminalPanel {
     }
 
     // 复用会话：不同 shell 的切换目录写法不一样
+    this.writeSwitchHint();
     await invoke("terminal_write", { id: this.sessionId, data: this.cdCommand(cwd) });
     this.title = cwd;
     this.titleEl.textContent = cwd;
@@ -79,6 +80,7 @@ export class TerminalPanel {
     if (!this.visible || this.sessionId === null) return;
     const normalize = (value: string): string => value.replace(/[\\/]+$/, "").toLowerCase();
     if (normalize(this.title) === normalize(cwd)) return;
+    this.writeSwitchHint();
     await invoke("terminal_write", { id: this.sessionId, data: this.cdCommand(cwd) });
     this.title = cwd;
     this.titleEl.textContent = cwd;
@@ -97,6 +99,11 @@ export class TerminalPanel {
       data: `${list.join(separator)}\r`,
     });
     this.term?.focus();
+  }
+
+  /** 切目录时多留一个空行做分隔，直接写显示层，不走 shell，避免多一行命令回显 */
+  private writeSwitchHint(): void {
+    this.term?.write("\r\n\r\n");
   }
 
   /** 生成切换目录命令：cmd 用 cd /d，PowerShell 用 Set-Location，其余按 POSIX shell 处理 */

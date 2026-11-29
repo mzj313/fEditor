@@ -7,6 +7,7 @@ import { applyMarkdownAction, type MarkdownAction } from "./markdown-actions";
 import { formatJsonText } from "./json-lang";
 import { checkToml, checkYaml, formatTomlText, formatYamlText } from "./config-lang";
 import { findNext, findPrevious, replaceAllMatches } from "./search";
+import { openWholeFileSearch } from "./find-dialog";
 import { toggleToc } from "./toc";
 import { openSettingsDialog } from "./settings";
 import { printActiveMarkdown, togglePreview } from "./preview-panel";
@@ -43,8 +44,15 @@ async function formatJsonTab(): Promise<void> {
   const { store, editor } = app;
   const tab = store.active;
   if (!tab) return;
+  // 只对文本文件生效：二进制预览、大文件只读浏览直接忽略，不做任何提示
+  if (tab.binary || tab.large) return;
 
-  if (isJson(tab.title)) {
+  const yaml = isYaml(tab.title);
+  const toml = isToml(tab.title);
+
+  if (!yaml && !toml) {
+    // 标题没有 .json 扩展名（比如新建的未命名标签）时按内容探测：
+    // 只有能解析成 JSON 才格式化，普通文本给出提示而不是报一堆解析错误
     if (!ensureEditMode()) return;
     const state = editor.state;
     const range = state.selection.main;
@@ -53,7 +61,11 @@ async function formatJsonTab(): Promise<void> {
       : state.sliceDoc(range.from, range.to);
     const result = formatJsonText(source);
     if (!result.ok) {
-      showTransientStatus(`JSON 格式错误：${result.error}`);
+      showTransientStatus(
+        isJson(tab.title)
+          ? `JSON 格式错误：${result.error}`
+          : "只有 JSON / YAML / TOML 支持格式化",
+      );
       return;
     }
     const changes = range.empty
@@ -61,12 +73,6 @@ async function formatJsonTab(): Promise<void> {
       : { from: range.from, to: range.to };
     editor.replaceText(result.text, changes);
     showTransientStatus("已格式化 JSON");
-    return;
-  }
-
-  const yaml = isYaml(tab.title);
-  if (!yaml && !isToml(tab.title)) {
-    showTransientStatus("只有 JSON / YAML / TOML 支持格式化");
     return;
   }
 
@@ -96,6 +102,11 @@ async function formatJsonTab(): Promise<void> {
 
 async function openSearchInEditor(withReplace: boolean): Promise<void> {
   if (!ensureEditMode()) return;
+  // 大文件只读浏览没有加载全文，Ctrl+F 直接搜整份文件
+  if (app.store.active?.large) {
+    openWholeFileSearch();
+    return;
+  }
   app.editor.focus();
   await app.editor.openSearch(withReplace);
 }
@@ -222,8 +233,8 @@ async function showFeatures(): Promise<void> {
       [
         "Markdown、JSON、YAML、TOML、SVG 等语法高亮",
         "查找 Ctrl+F、替换 Ctrl+H；JSON 行号栏可折叠代码块",
-        "侧栏搜索支持文件名与全文两种模式，全文可切换大小写与正则，Ctrl+Shift+F 直接唤起",
-        "列块模式 Ctrl+Alt+B；格式化文档 Ctrl+Alt+J",
+        "侧栏搜索支持文件名与全文两种模式，全文可切换大小写与正则，Ctrl+Shift+H 直接唤起",
+        "列块模式 Ctrl+Alt+B；格式化文档 Ctrl+Shift+F，支持只格式化选中部分",
         "所有菜单动作的快捷键可在设置中自定义",
       ],
     ],
@@ -234,6 +245,7 @@ async function showFeatures(): Promise<void> {
         "HTTP 调试 Ctrl+Shift+H：请求由本地发出可绕过 CORS，支持参数、请求头、文本/JSON 请求体与文件上传",
         "响应可查看状态、耗时、大小、响应头，HTML 响应支持沙箱预览（不执行脚本）",
         "请求与最近 30 条历史自动保存在本地，可一键复制为 curl",
+        "系统信息 Ctrl+Shift+I：查看 CPU 使用率、内存占用与物理磁盘健康度、温度、通电时间，可开启 30 秒自动刷新",
       ],
     ],
     [
@@ -318,7 +330,7 @@ async function showAbout(): Promise<void> {
     "编辑：Markdown、JSON、YAML、TOML、SVG 及各类文本 / 源码文件",
     "预览：PDF、Word（.docx）、图片（png/jpg/gif/webp/bmp/ico）、音频（mp3/m4a/wav/aac/flac）、视频（mp4/webm）",
     "导出：Markdown 打印预览生成 PDF",
-    "上限：文本 20 MB，PDF / Word 100 MB，图片 40 MB，音视频 100 MB",
+    "上限：文本 100 MB（超过时可确认后继续打开），PDF / Word 100 MB，图片 40 MB，音视频 100 MB",
   ];
   await message(lines.join("\n"));
 }
@@ -484,6 +496,8 @@ export function bindShortcuts(): void {
 
     if (!mod && event.key === "F3") {
       event.preventDefault();
+      // 大文件没有本块全文，查找下一个由 Ctrl+F 的整文件搜索承担
+      if (app.store.active?.large) return;
       void (event.shiftKey ? findPrevious(app.editor.view) : findNext(app.editor.view));
       return;
     }
@@ -503,6 +517,7 @@ export function bindShortcuts(): void {
     }
     if (key === "g") {
       event.preventDefault();
+      if (app.store.active?.large) return;
       void (event.shiftKey ? findPrevious(app.editor.view) : findNext(app.editor.view));
       return;
     }

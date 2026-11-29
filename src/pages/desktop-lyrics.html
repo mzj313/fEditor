@@ -105,6 +105,23 @@
         background: rgba(220, 60, 60, 0.85);
       }
 
+      /* 菜单里的播放控制按钮 */
+      .player-btn {
+        flex: 1;
+        height: 26px;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #e8e8e8;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .player-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
       /* 右键菜单：固定宽度，不随歌词窗口尺寸变化 */
       .menu {
         position: fixed;
@@ -169,6 +186,15 @@
   <body>
     <button class="close" id="close" title="关闭桌面歌词">×</button>
     <div class="menu" id="menu">
+      <div class="menu-row" id="player-row" hidden>
+        <button class="player-btn" id="prev-track" title="上一首">◀◀ 上一首</button>
+        <button class="player-btn" id="next-track" title="下一首">下一首 ▶▶</button>
+      </div>
+      <div class="menu-row" id="volume-row" hidden>
+        <span>音量</span>
+        <input class="opacity" id="volume" type="range" min="0" max="100" step="1" />
+        <span class="menu-value" id="volume-value">100%</span>
+      </div>
       <div class="menu-colors" id="colors">
         <button class="dot" data-color="#ffffff" style="--dot: #ffffff" title="白色"></button>
         <button class="dot" data-color="#ffe066" style="--dot: #ffe066" title="黄色"></button>
@@ -193,7 +219,7 @@
       </div>
       <div class="menu-row">
         <span>高度</span>
-        <input class="opacity" id="height" type="range" min="140" max="500" step="10" />
+        <input class="opacity" id="height" type="range" min="200" max="500" step="10" />
         <span class="menu-value" id="height-value">140</span>
       </div>
     </div>
