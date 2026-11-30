@@ -29,6 +29,10 @@ portable-pty = "0.9.0"
 flate2 = "1"
 # 在线翻译回退用；Windows 上走系统 schannel，无额外证书依赖
 reqwest = { version = "0.12", features = ["blocking"] }
+# 压缩包预览：只读中央目录列结构，按需解出单个条目；
+# 只启用 deflate，避免 zstd/bzip2/lzma 的 C 依赖拖大构建
+zip = { version = "2.2", default-features = false, features = ["deflate"] }
+tar = "0.4"
 
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5.4.3"

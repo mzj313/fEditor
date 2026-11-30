@@ -1,6 +1,6 @@
 import type { EditorState } from "@codemirror/state";
 
-export type BinaryKind = "pdf" | "docx" | "audio" | "video" | "image" | "mind";
+export type BinaryKind = "pdf" | "docx" | "audio" | "video" | "image" | "mind" | "archive";
 
 /** 超大文本只读浏览状态：记录当前块范围与文件总大小 */
 export interface LargeFileInfo {
@@ -116,7 +116,7 @@ export function isCsv(title: string): boolean {
   return lower.endsWith(".csv") || lower.endsWith(".tsv");
 }
 
-/** PDF / Word / 图片 / 音视频 / XMind 走只读预览，不进入文本编辑器。 */
+/** PDF / Word / 图片 / 音视频 / XMind / 压缩包走只读预览，不进入文本编辑器。 */
 export function binaryKindOf(title: string): BinaryKind | null {
   const lower = title.toLowerCase();
   if (lower.endsWith(".pdf")) return "pdf";
@@ -126,6 +126,12 @@ export function binaryKindOf(title: string): BinaryKind | null {
   if (/\.(png|jpe?g|gif|webp|bmp|ico)$/.test(lower)) return "image";
   if (/\.(mp3|m4a|wav|aac|flac)$/.test(lower)) return "audio";
   if (/\.(mp4|webm)$/.test(lower)) return "video";
+  // docx / xmind 已在上面截走，这里剩的都是普通压缩包
+  if (/\.(zip|jar|war|apk|xpi|aar)$/.test(lower)) return "archive";
+  if (/\.(tar|tgz|gz)$/.test(lower)) return "archive";
+  // 暂不解析的压缩格式也归到预览类型：面板会给出明确提示，
+  // 避免落到文本读取的「二进制文件，无法以文本方式打开」
+  if (/\.(7z|rar|bz2|xz|zst|zipx|cab)$/.test(lower)) return "archive";
   return null;
 }
 
@@ -141,6 +147,7 @@ export function languageOf(title: string): string {
   if (binary === "audio") return "音频";
   if (binary === "video") return "视频";
   if (binary === "mind") return "思维导图";
+  if (binary === "archive") return "压缩包预览";
   return "纯文本";
 }
 

@@ -133,6 +133,15 @@ async function renderBinaryPreviewInner(
   toolbar.hidden = true;
   toolbar.replaceChildren();
 
+  // 压缩包：结构列表放编辑区，双击条目解出临时文件后复用普通打开流程。
+  // 动态引入，只有真正打开压缩包时才加载这段代码。
+  if (kind === "archive") {
+    const { renderArchivePreview } = await import("./archive-preview");
+    if (token !== renderToken) return;
+    await renderArchivePreview(host, toolbar, path, () => token === renderToken);
+    return;
+  }
+
   // 音频不读进内存：交给 asset 协议流式读取，切标签时播放也不会中断
   if (kind === "audio") {
     renderAudio(host, toolbar, path);

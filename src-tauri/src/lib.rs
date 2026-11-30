@@ -1,3 +1,4 @@
+mod archive_service;
 mod clipboard;
 mod desktop_lyrics;
 mod dict;
@@ -511,6 +512,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             fs_service::read_file,
             fs_service::read_file_base64,
+            archive_service::archive_list,
+            archive_service::archive_extract,
             fs_service::save_asset,
             fs_service::read_file_with_encoding,
             fs_service::read_file_chunk,

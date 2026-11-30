@@ -24,6 +24,10 @@ const OPEN_EXTENSIONS: &[&str] = &[
     "toml", "rs", "ts", "js", "py", "java", "go", "c", "cpp", "h", "css", "html", "sh", "bat",
     "pdf", "docx", "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "mp3", "m4a", "wav",
     "aac", "flac", "mp4", "webm",
+    // 压缩包：结构预览用，.gz 单独列出以便对裸 gz 流给出明确提示；
+    // 7z / rar 等暂不解析的格式也放进来，打开后由预览面板提示不支持
+    "zip", "jar", "war", "apk", "xpi", "aar", "tar", "tgz", "gz",
+    "7z", "rar", "bz2", "xz", "zst", "zipx", "cab",
 ];
 
 /// 保存对话框只允许文本格式，二进制预览标签本来就不能保存
