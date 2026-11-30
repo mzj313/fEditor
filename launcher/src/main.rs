@@ -3,13 +3,15 @@
 #![windows_subsystem = "windows"]
 
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// 主程序二进制，在编译期直接嵌入
-const APP_EXE: &[u8] = include_bytes!("../../src-tauri/target/release/file-editor.exe");
+/// 主程序二进制，构建期已压缩（见 build.rs），运行时解压到缓存目录
+const APP_EXE_DEFLATE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/file-editor.exe.deflate"));
 /// WebView2 加载器，主程序启动时必须能同目录找到它
-const WEBVIEW_DLL: &[u8] = include_bytes!("../../src-tauri/target/release/WebView2Loader.dll");
+const WEBVIEW_DLL_DEFLATE: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/WebView2Loader.dll.deflate"));
 
 fn main() {
     if let Err(err) = run() {
@@ -85,7 +87,7 @@ fn fingerprint(data: &[u8]) -> u64 {
 /// 指纹文件最后写，中途失败下次启动会自动重试。
 fn ensure_current(dir: &Path, app_path: &Path, dll_path: &Path) -> Result<(), String> {
     let stamp_path = dir.join(".fingerprint");
-    let expected = format!("{:016x}", fingerprint(APP_EXE));
+    let expected = format!("{:016x}", fingerprint(APP_EXE_DEFLATE));
 
     if let Ok(saved) = fs::read_to_string(&stamp_path) {
         if saved.trim() == expected {
@@ -93,14 +95,26 @@ fn ensure_current(dir: &Path, app_path: &Path, dll_path: &Path) -> Result<(), St
         }
     }
 
+    let app = decompress(APP_EXE_DEFLATE, "主程序")?;
+    let dll = decompress(WEBVIEW_DLL_DEFLATE, "WebView2 加载器")?;
+
     // 程序正在运行时旧 exe 被占用，写入会失败，这里给出可操作的提示
-    fs::write(app_path, APP_EXE)
+    fs::write(app_path, app)
         .map_err(|e| format!("写入主程序失败，请先关闭正在运行的 fEditor：{e}"))?;
-    fs::write(dll_path, WEBVIEW_DLL)
+    fs::write(dll_path, dll)
         .map_err(|e| format!("写入 {} 失败：{e}", dll_path.display()))?;
     fs::write(&stamp_path, expected)
         .map_err(|e| format!("写入版本标记失败：{e}"))?;
     Ok(())
+}
+
+/// 解压构建期压缩的内嵌数据
+fn decompress(data: &[u8], what: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    flate2::read::DeflateDecoder::new(data)
+        .read_to_end(&mut out)
+        .map_err(|e| format!("解压{what}失败：{e}"))?;
+    Ok(out)
 }
 
 #[link(name = "user32")]

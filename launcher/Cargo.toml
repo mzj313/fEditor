@@ -8,6 +8,14 @@ edition = "2021"
 name = "fEditor"
 path = "src/main.rs"
 
+[build-dependencies]
+# 构建期压缩内嵌的主程序
+flate2 = "1"
+
+[dependencies]
+# 运行期解压内嵌的主程序
+flate2 = "1"
+
 [profile.release]
 codegen-units = 1
 lto = true
