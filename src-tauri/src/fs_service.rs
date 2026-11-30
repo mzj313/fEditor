@@ -244,6 +244,45 @@ pub fn inspect_path(path: String) -> Result<PathInfo, String> {
     })
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PathDetails {
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified: u64,
+    pub created: u64,
+    pub readonly: bool,
+}
+
+/// 右键「属性」的详细信息；与 inspect_path 一样接受任意路径（可能被删除，失败时由前端提示）
+#[tauri::command]
+pub fn path_details(path: String) -> Result<PathDetails, String> {
+    let target = fs::canonicalize(&path).map_err(|_| "路径不存在或无法访问".to_string())?;
+    let metadata = fs::metadata(&target).map_err(|e| format!("读取文件信息失败：{e}"))?;
+    // 部分文件系统没有创建时间，取不到时返回 0，前端隐藏该行
+    let created = metadata
+        .created()
+        .ok()
+        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+
+    Ok(PathDetails {
+        name: target
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| display_path(&target)),
+        path: display_path(&target),
+        is_dir: metadata.is_dir(),
+        size: metadata.len(),
+        modified: mtime_ms(&metadata),
+        created,
+        readonly: metadata.permissions().readonly(),
+    })
+}
+
 #[tauri::command]
 pub fn read_tree(state: State<'_, AppState>, path: Option<String>) -> Result<Vec<Entry>, String> {
     let directory = match path {

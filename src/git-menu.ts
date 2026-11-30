@@ -6,6 +6,7 @@ import { parentDir } from "./paths";
 import { showTransientStatus } from "./statusbar";
 import type { TerminalPanel } from "./terminal";
 import { createEntry, deleteEntry, renameEntry } from "./tree-files";
+import { showProperties } from "./file-info";
 
 interface GitRepoInfo {
   root: string;
@@ -60,6 +61,8 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
       { type: "item", label: "重命名…", action: () => void renameEntry(entry) },
       { type: "item", label: "删除", action: () => void deleteEntry(entry) },
       { type: "item", label: "复制路径", action: () => copyPath(entry) },
+      { type: "item", label: revealLabel(entry.isDir), action: () => revealEntry(entry) },
+      { type: "item", label: "属性…", action: () => void showProperties(entry) },
     );
   }
   entries.push(
@@ -73,6 +76,22 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   if (repo) entries.push({ type: "separator" }, ...gitMenuEntries(target, logScope));
 
   showContextMenu(event.clientX, event.clientY, entries);
+}
+
+/** macOS 用 Finder 的措辞，其余平台用资源管理器 */
+const IS_MAC = navigator.userAgent.includes("Mac OS X");
+
+/** 文件是"显示"（选中定位），目录是"打开"（进入目录） */
+function revealLabel(isDir: boolean): string {
+  if (IS_MAC) return isDir ? "在 Finder 中打开" : "在 Finder 中显示";
+  return isDir ? "在文件资源管理器中打开" : "在文件资源管理器中显示";
+}
+
+/** 交给系统文件管理器定位；失败时给出提示，避免看起来没反应 */
+function revealEntry(entry: TreeEntry): void {
+  void invoke("reveal_in_file_manager", { path: entry.path }).catch((error) =>
+    void message(`无法打开文件管理器：\n${error}`),
+  );
 }
 
 /** 复制完整路径到剪贴板；失败时给出提示，避免看起来没反应 */

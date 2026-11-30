@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { attachHoverInfo, hideHoverInfo } from "./file-info";
 import { normalizePath } from "./tabs";
 
 export interface TreeEntry {
@@ -306,6 +307,8 @@ export class FileTree {
   }
 
   private render(): void {
+    // 行会被整批替换，先收起悬停提示，否则它停在旧行位置不再消失
+    hideHoverInfo();
     this.visibleRows = [];
     this.rowByPath.clear();
     this.focusedRow = null;
@@ -333,8 +336,8 @@ export class FileTree {
   private buildRow(entry: TreeEntry, depth: number): HTMLElement {
     const row = document.createElement("div");
     row.className = "tree-row";
-    row.title = entry.path;
     row.style.paddingLeft = `${6 + depth * 12}px`;
+    attachHoverInfo(row, entry);
     if (entry.isDir) row.classList.add("dir");
     if (!entry.isDir && normalizePath(entry.path) === normalizePath(this.activePath)) {
       row.classList.add("active");
