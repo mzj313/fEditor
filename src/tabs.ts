@@ -12,6 +12,18 @@ export interface LargeFileInfo {
   encoding: string;
 }
 
+/** Git 对比标签的数据快照：两侧内容在打开时已取好，之后只读展示 */
+export interface GitDiff {
+  /** 去重键：同一文件、同一对版本只复用一个标签 */
+  key: string;
+  title: string;
+  leftLabel: string;
+  rightLabel: string;
+  /** null 表示该版本里不存在这个文件（未跟踪 / 新增 / 删除） */
+  leftText: string | null;
+  rightText: string | null;
+}
+
 export interface Tab {
   id: string;
   path: string | null;
@@ -38,6 +50,8 @@ export interface Tab {
   large?: LargeFileInfo;
   /** 画板标签：SVG 文本 + 可视化手绘画布 */
   canvas?: boolean;
+  /** Git 对比标签：独立标签，渲染在编辑区位置 */
+  diff?: GitDiff;
   /** Markdown 预览缓存：内容与路径都没变时直接复用，跳过整页重渲染 */
   previewCacheHtml?: string;
   previewCacheText?: string;
@@ -89,18 +103,6 @@ export function isJson(title: string): boolean {
 export function isYaml(title: string): boolean {
   const lower = title.toLowerCase();
   return lower.endsWith(".yaml") || lower.endsWith(".yml");
-}
-
-/** TOML 常见于 Cargo.toml、pyproject.toml 等配置文件。 */
-/** XML 家族用官方语法包：语法高亮 + 元素按行折叠，扩展名大小写不敏感。 */
-export function isXml(title: string): boolean {
-  const lower = title.toLowerCase();
-  return (
-    lower.endsWith(".xml") ||
-    lower.endsWith(".xsd") ||
-    lower.endsWith(".xsl") ||
-    lower.endsWith(".xslt")
-  );
 }
 
 /** TOML 官方没有独立语法包，复用 legacy-modes 的流式词法。 */
@@ -178,6 +180,7 @@ export function createTab(partial: Partial<Tab> = {}): Tab {
     binary: partial.binary,
     large: partial.large,
     canvas: partial.canvas,
+    diff: partial.diff,
   };
 }
 

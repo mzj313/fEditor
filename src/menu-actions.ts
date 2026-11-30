@@ -231,7 +231,7 @@ async function showFeatures(): Promise<void> {
     [
       "编辑",
       [
-        "Markdown、JSON、YAML、TOML、SVG 等语法高亮",
+        "Markdown、JSON、YAML、TOML、XML/HTML、CSS、JS/TS、SQL、INI、Shell 等语法高亮",
         "查找 Ctrl+F、替换 Ctrl+H；JSON 行号栏可折叠代码块",
         "侧栏搜索支持文件名与全文两种模式，全文可切换大小写与正则，Ctrl+Shift+H 直接唤起",
         "列块模式 Ctrl+Alt+B；格式化文档 Ctrl+Shift+F，支持只格式化选中部分",
@@ -279,7 +279,8 @@ async function showFeatures(): Promise<void> {
       [
         "工作区文件树，自动忽略 node_modules、.git 等目录",
         "文件名搜索，可指定搜索层数，结果在当前标签打开",
-        "集成终端；Git 状态与提交前的改动清单按状态分色显示",
+        "集成终端；工作区文件树按 Git 状态着色，提交前的改动清单也按状态分色显示",
+        "文件右键可对比 Git 差异（与 HEAD 或历史提交，支持词级高亮与改动导航），并支持撤销修改、加入暂存区",
         "终端标题栏可一键最大化（或双击标题栏），编辑区 Ctrl+Alt+M 可隐藏侧栏与底部面板专注写作",
         "设置中可一键注册资源管理器右键菜单，无需管理员权限",
       ],
@@ -327,7 +328,7 @@ async function showAbout(): Promise<void> {
     "资源管理器 · 集成终端 · Markdown 预览 · 列块选择 · 浅色/深色主题",
     "",
     "支持格式",
-    "编辑：Markdown、JSON、YAML、TOML、SVG 及各类文本 / 源码文件",
+    "编辑：Markdown、JSON、YAML、TOML、XML/HTML、CSS、JS/TS、SQL、INI、Shell 及各类文本 / 源码文件",
     "预览：PDF、Word（.docx）、图片（png/jpg/gif/webp/bmp/ico）、音频（mp3/m4a/wav/aac/flac）、视频（mp4/webm）",
     "导出：Markdown 打印预览生成 PDF",
     "上限：文本 100 MB（超过时可确认后继续打开），PDF / Word 100 MB，图片 40 MB，音视频 100 MB",

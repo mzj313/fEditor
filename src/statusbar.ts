@@ -55,7 +55,7 @@ export function initStatusBar(deps: {
 
   stEncoding.addEventListener("click", (event) => {
     const tab = store?.active;
-    if (!tab || tab.binary || !tab.path) return;
+    if (!tab || tab.binary || tab.diff || !tab.path) return;
     const tick = (value: string) => (tab.encoding === value ? " ✓" : "");
     showContextMenu(event.clientX, event.clientY, [
       {
@@ -84,7 +84,7 @@ export function initStatusBar(deps: {
 
   stEol.addEventListener("click", (event) => {
     const tab = store?.active;
-    if (!tab || tab.binary) return;
+    if (!tab || tab.binary || tab.diff) return;
     const tick = (value: string) => (tab.eol === value ? " ✓" : "");
     showContextMenu(event.clientX, event.clientY, [
       {
@@ -107,6 +107,23 @@ export function updateStatus(): void {
   if (!tab) {
     stPos.textContent = "行 0:0";
     stCount.textContent = "0 字";
+    return;
+  }
+  // Git 对比标签：只读差异视图，行号/字数等编辑信息没有意义
+  if (tab.diff) {
+    stPos.textContent = "对比";
+    stCount.textContent = "—";
+    stEncoding.textContent = "—";
+    stEol.textContent = "—";
+    stLang.textContent = "Git 对比";
+    stCursors.textContent = "";
+    stState.textContent = "只读";
+    stState.classList.remove("dirty");
+    const diffTitle = `${tab.title} - fEditor`;
+    if (diffTitle !== lastWindowTitle) {
+      lastWindowTitle = diffTitle;
+      void appWindow.setTitle(diffTitle).catch(() => undefined);
+    }
     return;
   }
   if (tab.binary) {

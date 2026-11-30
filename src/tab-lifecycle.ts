@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { disposeBinaryTab } from "./binary-preview";
 import { app } from "./app-context";
 import { ask } from "./dialogs";
+import { hideDiff, renderDiffTab } from "./diff-tab";
 import { hideLargeBar, showLargeChunk } from "./large-file";
 import {
   hidePreview,
@@ -12,6 +13,7 @@ import {
   restorePreviewScroll,
 } from "./preview-panel";
 import { isMindText } from "./mindmap";
+import { languageSupportFor } from "./file-langs";
 import { scheduleSessionSave } from "./session";
 import { buildSession } from "./session-state";
 import { showTransientStatus, updateStatus } from "./statusbar";
@@ -22,12 +24,8 @@ import {
   binaryKindOf,
   formatBytes,
   isCsv,
-  isJson,
   isMarkdown,
   isSvg,
-  isToml,
-  isXml,
-  isYaml,
   normalizePath,
   type Tab,
 } from "./tabs";
@@ -65,18 +63,10 @@ let activationQueue: Promise<void> = Promise.resolve();
 
 /** 按文件类型装载语法高亮，切换标签与重新加载共用同一套分派。 */
 export async function applyLanguage(title: string): Promise<void> {
-  const { editor } = app;
-  if (isMarkdown(title)) {
-    await editor.ensureMarkdown();
-  } else if (isJson(title)) {
-    editor.ensureJson();
-  } else if (isYaml(title)) {
-    await editor.ensureYaml();
-  } else if (isToml(title)) {
-    await editor.ensureToml();
-  } else if (isXml(title)) {
-    await editor.ensureXml();
-  }
+  const support = await languageSupportFor(title);
+  // 懒加载期间可能已经切到别的标签，避免把语言挂到新标签的状态上
+  if (!support || app.store.active?.title !== title) return;
+  app.editor.configureLanguage(support);
 }
 
 /** 与 Rust 端 MAX_SIZE 对应的常规上限，仅用于提示文案 */
@@ -274,7 +264,8 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
   // 终端跟随当前标签目录（仅显示中且会话已建立时生效）
   followTerminalDirectory(tab);
   hidePreview();
-  // 翻页条只属于大文件标签，其它分支统一收起
+  // 对比标签与翻页条都只属于特定标签，其它分支统一收起
+  hideDiff();
   hideLargeBar();
   // 预览型标签先切到预览面板占位，避免渲染完成前编辑器原文先闪现
   const willPreview =
@@ -283,8 +274,26 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
     (isMarkdown(tab.title) || isSvg(tab.title) || isMindText(tab.title) || isCsv(tab.title));
   if (willPreview) stagePreviewPanel();
 
+  // Git 对比标签不承载编辑器内容：给一个只读空状态占住 editor，
+  // 防止隐藏起来的上一个文档还被快捷键改到
+  if (tab.diff) {
+    if (!tab.state) tab.state = editor.createState("", { readOnly: true });
+    editor.setState(tab.state);
+    displayedId = tab.id;
+    renderDiffTab(tab);
+    syncTocVisibility();
+    updateStatus();
+    if (followFolder) {
+      await followTabFolder(tab);
+      if (token !== switchingToken) return;
+    }
+    if (tab.path) tree.markActive(tab.path);
+    scheduleSessionSave(buildSession);
+    return;
+  }
+
   if (tab.binary) {
-    // 二进制标签不需要文本编辑器，给一个只读空状态占住 editor，
+    // 二进制标签同样用只读空状态占住 editor，
     // 防止隐藏起来的上一个文档还被快捷键改到
     if (!tab.state) tab.state = editor.createState("", { readOnly: true });
     editor.setState(tab.state);
@@ -398,8 +407,8 @@ export async function closeTab(id: string): Promise<void> {
 
   const wasActive = tab.id === store.activeId;
   if (tab.binary) disposeBinaryTab(tab.path);
-  // 先留快照再移除，未命名草稿也能在 Ctrl+Shift+T 时找回
-  deps.onTabClosed(tab);
+  // 先留快照再移除，未命名草稿也能在 Ctrl+Shift+T 时找回；对比标签无处可恢复，跳过
+  if (!tab.diff) deps.onTabClosed(tab);
   store.remove(id);
   if (displayedId === id) displayedId = null;
   if (store.tabs.length === 0) {

@@ -45,7 +45,7 @@ export function buildSession(): SessionData {
   const treeRef = tree;
   captureActive();
   const tabs = storeRef.tabs
-    .filter((tab) => tab.path)
+    .filter((tab) => tab.path && !tab.diff)
     .map((tab) => ({
       id: tab.id,
       path: tab.path as string,
@@ -64,7 +64,7 @@ export function buildSession(): SessionData {
 
   // 未命名草稿没有磁盘路径，内容只能随会话保存，否则重启后就会丢失
   const drafts = storeRef.tabs
-    .filter((tab) => !tab.path)
+    .filter((tab) => !tab.path && !tab.diff)
     .map((tab) => ({
       id: tab.id,
       title: tab.title,

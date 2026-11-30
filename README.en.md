@@ -10,7 +10,7 @@ fEditor is a desktop text editor for writers and developers: Markdown, JSON, YAM
 |---|---|
 | Light footprint | No bundled browser engine, ~450 KB first screen, heavy assets loaded on demand, 30–60 MB idle memory, ten-megabyte single file |
 | Write immediately | Window appears first, session restore runs asynchronously; tabs, active tab, cursor and scroll position come back; recent files one click away |
-| Edit comfortably | Syntax highlighting for Markdown / JSON / YAML / TOML / SVG; JSON format and validate; comment-preserving YAML format; toggle preview with Mermaid diagrams, task lists and relative-path images |
+| Edit comfortably | Syntax highlighting for Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL and more; JSON format and validate; comment-preserving YAML format; toggle preview with Mermaid diagrams, task lists and relative-path images |
 | Change precisely | Find and replace across every text tab: case sensitive, whole word, regex, replace in selection, replace one or all; rectangular selection with multi-cursor editing |
 | Save safely | Write back in the original encoding (UTF-8 / GBK / GB18030), preserve CRLF and BOM; same-directory temp file plus `sync_all` and atomic replace; external changes are caught before overwriting |
 | View broadly | Lazy PDF page rendering, paginated DOCX layout, 1:1 image zoom, streaming audio and video; binary files are rejected explicitly |
@@ -93,8 +93,13 @@ Size optimizations: `strip = true`, `lto = true`, `codegen-units = 1`, `panic = 
 | JSON | `.json` | Highlighting, format and validate (selection supported) |
 | YAML | `.yaml` `.yml` | Highlighting, format preserving comments and key order |
 | TOML | `.toml` | Highlighting, format (comments are lost, asks first) |
+| XML | `.xml` `.xsd` `.xsl` `.xslt` `.plist` `.csproj` `.xaml` `.resx` `.config` `.wsdl` `.rss` `.atom` `.props` `.targets` | Highlighting, fold by tag |
+| HTML | `.html` `.htm` `.xhtml` `.vue` | Highlighting with embedded CSS / JS, fold by tag |
+| CSS | `.css` `.less` `.scss` `.sass` | Highlighting (LESS via CSS lexer, SCSS/Sass via Sass lexer) |
+| JavaScript / TypeScript | `.js` `.mjs` `.cjs` `.jsx` `.ts` `.mts` `.cts` `.tsx` | Highlighting, fold by block |
+| SQL / config / scripts | `.sql` `.ini` `.properties` `.env*` `.sh` `.bash` `.zsh` `.ps1` `.psm1` `Dockerfile` | Highlighting (stream lexer, no folding) |
 | SVG | `.svg` | Text editing plus graphic preview (opens in preview by default, rendered via `<img>`, scripts do not run) |
-| Other text | No extension whitelist, e.g. `.txt` `.log` `.sql` `.xml` `.csv` `.ini` and common source extensions | Plain text editing without highlighting |
+| Other text | No extension whitelist, e.g. `.txt` `.log` `.csv` and unlisted source extensions | Plain text editing without highlighting |
 
 Encoding: UTF-8 / UTF-8 BOM / GBK / GB18030 are detected and written back unchanged. Files containing NUL in the first 8 KB are treated as binary and refused.
 
@@ -345,7 +350,7 @@ Each step is verifiable on its own; changes are never piled up in one go.
 | macOS signing and notarization certificates | Availability unconfirmed | Ship an unsigned `.app` for the beta, add signing before general release |
 | CI runner availability | Unconfirmed | Prefer dual runners if CI access exists; otherwise document local macOS build steps |
 | Session restore vs. unsaved content | No draft store | Later add a draft area and define draft-vs-disk conflict rules |
-| Highlighting scope | Markdown / JSON / YAML / TOML | Add language packs on demand; always reject binaries |
+| Highlighting scope | Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL / INI / Shell | Keep adding language packs on demand; always reject binaries |
 | Column shortcut conflicts | macOS `Option` / `Cmd+Alt` may be taken | Verify on hardware, provide fallbacks |
 | Regex replace scope | Basic match and replace | Capture-group references such as `$1` later |
 | WebView2 dependency | Built into Win11, older Win10 may lack it | Note it in delivery docs; add an Evergreen bootstrap if needed |

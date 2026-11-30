@@ -1,5 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { attachHoverInfo, hideHoverInfo } from "./file-info";
+import {
+  dirStatusColor,
+  fileStatusColor,
+  GIT_STATUS_CHANGED,
+  loadGitStatus,
+} from "./git-status";
 import { normalizePath } from "./tabs";
 
 export interface TreeEntry {
@@ -63,6 +69,9 @@ export class FileTree {
 
     // 宿主本身 tabindex=0，焦点在树里时接管方向键，鼠标点击会自动聚焦
     this.host.addEventListener("keydown", (event) => this.handleKeydown(event));
+
+    // Git 状态是异步读来的：读完只重刷颜色，不重建行，避免折叠状态与滚动位置被打断
+    window.addEventListener(GIT_STATUS_CHANGED, () => this.paintGitStatus());
   }
 
   get currentRoot(): string | null {
@@ -90,6 +99,7 @@ export class FileTree {
       await this.loadDir(info.path);
       this.render();
       this.options.onStateChange();
+      loadGitStatus(info.path);
       return true;
     } catch (error) {
       if (!silent) this.options.onError(`无法打开文件夹：\n${path}\n\n${error}`);
@@ -128,6 +138,7 @@ export class FileTree {
     );
     await Promise.all(alive.filter((dir): dir is string => dir !== null).map((dir) => this.loadDir(dir)));
     this.render();
+    loadGitStatus(root);
   }
 
   /** 高亮当前文件并自动展开它的父目录 */
@@ -306,6 +317,18 @@ export class FileTree {
     event.preventDefault();
   }
 
+  /** 状态刷新后只重刷名字颜色：重建 DOM 会打断滚动位置与键盘焦点 */
+  private paintGitStatus(): void {
+    if (!this.root) return;
+    for (const [path, row] of this.rowByPath) {
+      const name = row.querySelector<HTMLElement>(".tree-name");
+      if (!name) continue;
+      const tint = row.classList.contains("dir") ? dirStatusColor(path) : fileStatusColor(path);
+      // 恢复成空串而不是删掉 span，保持与默认样式一致
+      name.style.color = tint;
+    }
+  }
+
   private render(): void {
     // 行会被整批替换，先收起悬停提示，否则它停在旧行位置不再消失
     hideHoverInfo();
@@ -355,6 +378,8 @@ export class FileTree {
     const name = document.createElement("span");
     name.className = "tree-name";
     name.textContent = entry.name;
+    // Git 有改动时名字直接上色，与 IDEA 的改动文件着色一致
+    name.style.color = entry.isDir ? dirStatusColor(entry.path) : fileStatusColor(entry.path);
     row.appendChild(name);
 
     // 右键交给主界面弹自定义菜单，屏蔽 WebView 默认菜单

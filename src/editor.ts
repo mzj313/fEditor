@@ -11,10 +11,9 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab, redo, undo } from "@codemirror/commands";
-import { StreamLanguage, bracketMatching, HighlightStyle, defaultHighlightStyle, indentOnInput, syntaxHighlighting, foldGutter, foldService } from "@codemirror/language";
+import { bracketMatching, HighlightStyle, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { tags } from "@lezer/highlight";
-import { jsonLanguage, jsonFoldService } from "./json-lang";
 import { openFindDialog } from "./find-dialog";
 import { searchModule } from "./search";
 import { hoverTranslate } from "./translate-tooltip";
@@ -314,43 +313,9 @@ export class EditorController {
     });
   }
 
-  async ensureMarkdown(): Promise<void> {
-    const { markdown } = await import("@codemirror/lang-markdown");
-    this.view.dispatch({ effects: languageCompartment.reconfigure(markdown()) });
-  }
-
-  /** JSON 高亮不依赖额外包，直接同步 reconfigure 即可。 */
-  ensureJson(): void {
-    // 挂上折叠 gutter 与括号配对的折叠服务，让 JSON 左侧行号可收缩展开
-    this.view.dispatch({
-      effects: languageCompartment.reconfigure([
-        jsonLanguage,
-        foldGutter(),
-        foldService.of(jsonFoldService),
-      ]),
-    });
-  }
-
-  /** YAML 用官方语法包，动态加载以减小首屏体积。 */
-  async ensureYaml(): Promise<void> {
-    const { yaml } = await import("@codemirror/lang-yaml");
-    this.view.dispatch({ effects: languageCompartment.reconfigure(yaml()) });
-  }
-
-  /** XML 用官方语法包，自带语法树折叠；foldGutter 负责在行号旁显示箭头。 */
-  async ensureXml(): Promise<void> {
-    const { xml } = await import("@codemirror/lang-xml");
-    this.view.dispatch({
-      effects: languageCompartment.reconfigure([xml(), foldGutter()]),
-    });
-  }
-
-  /** TOML 官方没有独立语法包，复用 legacy-modes 的流式词法。 */
-  async ensureToml(): Promise<void> {
-    const { toml } = await import("@codemirror/legacy-modes/mode/toml");
-    this.view.dispatch({
-      effects: languageCompartment.reconfigure(StreamLanguage.define(toml)),
-    });
+  /** 文件类型识别完成后挂载语法高亮；并发切换时的标签校验由调用方负责 */
+  configureLanguage(extension: Extension): void {
+    this.view.dispatch({ effects: languageCompartment.reconfigure(extension) });
   }
 
   /** 用新文本替换整篇或指定区间；走 dispatch 才能进入撤销历史。 */

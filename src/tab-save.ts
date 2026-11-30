@@ -7,6 +7,7 @@ import { activeText, buildSession } from "./session-state";
 import { updateStatus } from "./statusbar";
 import { ask, message } from "./dialogs";
 import { checkToml, checkYaml } from "./config-lang";
+import { refreshGitStatus } from "./git-status";
 import { basename, isToml, isYaml, type Tab } from "./tabs";
 
 interface SaveResult {
@@ -30,7 +31,7 @@ export function initTabSave(d: TabSaveDeps): void {
  * 避免用户打字过程中被打断。
  */
 export async function saveTab(tab: Tab, force = false, quiet = false): Promise<boolean> {
-  if (tab.binary || tab.large) return false;
+  if (tab.binary || tab.large || tab.diff) return false;
   if (tab.error) {
     if (!quiet) await message("原文件已不存在，无法保存当前内容。");
     return false;
@@ -87,6 +88,8 @@ export async function saveTab(tab: Tab, force = false, quiet = false): Promise<b
     deps.renderTabs();
     updateStatus();
     scheduleSessionSave(buildSession);
+    // 保存后文件可能从干净变成已修改，文件树颜色要跟上
+    refreshGitStatus();
     return true;
   } catch (error) {
     const raw = String(error);
@@ -112,7 +115,7 @@ export async function saveTab(tab: Tab, force = false, quiet = false): Promise<b
 }
 
 export async function reloadTab(tab: Tab): Promise<void> {
-  if (!tab.path || tab.large) return;
+  if (!tab.path || tab.large || tab.diff) return;
   const { store, editor } = app;
   try {
     const result = await readTextFile(tab.path);

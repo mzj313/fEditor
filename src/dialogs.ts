@@ -6,12 +6,25 @@ const modalMessage = document.getElementById("modal-message") as HTMLElement;
 export const modalInput = document.getElementById("modal-input") as HTMLInputElement;
 const modalActions = document.getElementById("modal-actions") as HTMLDivElement;
 
+/** 当前 ask 的 resolve：内容区自带按钮的弹窗用 closeModal 主动关闭 */
+let pending: ((value: string) => void) | null = null;
+
+/** 关闭弹窗并让对应的 ask 继续执行；没有待处理弹窗时什么都不做 */
+export function closeModal(value = "close"): void {
+  if (!pending) return;
+  const resolve = pending;
+  pending = null;
+  modal.hidden = true;
+  resolve(value);
+}
+
 export function ask(
   /** 字符串按纯文本渲染；传 HTMLElement 时可直接塞带样式的列表 */
   message: string | HTMLElement,
   buttons: { label: string; value: string; primary?: boolean }[],
 ): Promise<string> {
   return new Promise((resolve) => {
+    pending = resolve;
     if (typeof message === "string") {
       modalMessage.textContent = message;
     } else {
@@ -23,10 +36,7 @@ export function ask(
         const button = document.createElement("button");
         button.textContent = item.label;
         if (item.primary) button.className = "primary";
-        button.addEventListener("click", () => {
-          modal.hidden = true;
-          resolve(item.value);
-        });
+        button.addEventListener("click", () => closeModal(item.value));
         return button;
       }),
     );

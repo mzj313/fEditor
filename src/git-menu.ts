@@ -2,8 +2,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { showContextMenu, type MenuEntry } from "./context-menu";
 import { ask, message, promptText } from "./dialogs";
 import type { FileTree, TreeEntry } from "./file-tree";
+import { compareWithHead, restoreFile, showFileHistory, stageFile } from "./git-diff-actions";
+import { refreshGitStatus, statusColor } from "./git-status";
 import { parentDir } from "./paths";
 import { showTransientStatus } from "./statusbar";
+import { binaryKindOf } from "./tabs";
 import type { TerminalPanel } from "./terminal";
 import { createEntry, deleteEntry, renameEntry } from "./tree-files";
 import { showProperties } from "./file-info";
@@ -44,20 +47,33 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   const logScope = entry ? (entry.isDir ? "." : entry.name) : "";
 
   const entries: MenuEntry[] = [];
+  // 开新分组：前一项已经是分隔符时不再重复插入
+  const next = (): void => {
+    if (entries.length > 0 && entries[entries.length - 1].type !== "separator") {
+      entries.push({ type: "separator" });
+    }
+  };
   // 文件才提供「用新标签打开」；已在标签里打开时切过去，避免同一文件出现两份
   if (entry && !entry.isDir && openPath) {
+    entries.push({ type: "item", label: "用新标签打开", action: () => void openPath?.(entry.path) });
+  }
+  // Git 是受版本控制目录里的高频操作，按 IDEA 习惯放在靠上位置
+  if (repo) {
+    next();
+    entries.push(...gitMenuEntries(target, logScope, entry));
+  }
+  // 新建与刷新只对空白处或目录有意义，文件行走它们只会误导
+  const onFolder = !entry || entry.isDir;
+  if (onFolder) {
+    next();
     entries.push(
-      { type: "item", label: "用新标签打开", action: () => void openPath?.(entry.path) },
-      { type: "separator" },
+      { type: "item", label: "新建文件…", action: () => void createEntry(entry, false) },
+      { type: "item", label: "新建文件夹…", action: () => void createEntry(entry, true) },
     );
   }
-  entries.push(
-    { type: "item", label: "新建文件…", action: () => void createEntry(entry, false) },
-    { type: "item", label: "新建文件夹…", action: () => void createEntry(entry, true) },
-  );
   if (entry) {
+    next();
     entries.push(
-      { type: "separator" },
       { type: "item", label: "重命名…", action: () => void renameEntry(entry) },
       { type: "item", label: "删除", action: () => void deleteEntry(entry) },
       { type: "item", label: "复制路径", action: () => copyPath(entry) },
@@ -65,15 +81,20 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
       { type: "item", label: "属性…", action: () => void showProperties(entry) },
     );
   }
-  entries.push(
-    { type: "separator" },
-    { type: "item", label: "刷新", action: () => void tree?.refresh() },
-    { type: "item", label: "展开全部（3 层）", action: () => void tree?.expandAll() },
-    { type: "item", label: "折叠全部", action: () => tree?.collapseAll() },
-    { type: "separator" },
-    { type: "item", label: "在集成终端打开", action: () => void terminal?.open(target) },
-  );
-  if (repo) entries.push({ type: "separator" }, ...gitMenuEntries(target, logScope));
+  next();
+  entries.push({ type: "item", label: "在集成终端打开", action: () => void terminal?.open(target) });
+  if (onFolder) {
+    entries.push({ type: "item", label: "刷新", action: () => void tree?.refresh() });
+  }
+  // 展开/折叠是低频视图操作，收进子菜单避免把主菜单撑长
+  entries.push({
+    type: "submenu",
+    label: "目录",
+    entries: [
+      { type: "item", label: "展开全部（3 层）", action: () => void tree?.expandAll() },
+      { type: "item", label: "折叠全部", action: () => void tree?.collapseAll() },
+    ],
+  });
 
   showContextMenu(event.clientX, event.clientY, entries);
 }
@@ -102,29 +123,36 @@ function copyPath(entry: TreeEntry): void {
   );
 }
 
-function gitMenuEntries(dir: string, logScope: string): MenuEntry[] {  // Git 操作收进子菜单，命令名保持英文，便于和终端里手敲的命令对应
-  return [
+function gitMenuEntries(dir: string, logScope: string, entry: TreeEntry | null): MenuEntry[] {  // 菜单文字统一中文；会落到终端执行的项在括号里保留命令名，便于对照
+  const entries: MenuEntry[] = [];
+  // 文本文件才提供差异对比与写操作；PDF/图片等二进制文件直接对比没有意义
+  if (entry && !entry.isDir && binaryKindOf(entry.name) === null) {
+    entries.push(
+      { type: "item", label: "与 HEAD 对比", action: () => void compareWithHead(entry.path) },
+      { type: "item", label: "查看历史…", action: () => void showFileHistory(entry.path) },
+      { type: "separator" },
+      { type: "item", label: "添加到暂存区", action: () => void stageFile(entry.path) },
+      { type: "item", label: "撤销修改…", action: () => void restoreFile(entry.path) },
+      { type: "separator" },
+    );
+  }
+  entries.push(
     {
-      type: "submenu",
-      label: "Git",
-      entries: [
-        {
-          type: "item",
-          label: "git status",
-          action: () => void terminal?.run(dir, "git status -sb"),
-        },
-        {
-          type: "item",
-          label: "git log",
-          action: () => void runGitLog(dir, logScope),
-        },
-        { type: "separator" },
-        { type: "item", label: "git pull", action: () => void terminal?.run(dir, "git pull") },
-        { type: "item", label: "git push", action: () => void terminal?.run(dir, "git push") },
-        { type: "item", label: "git commit all…", action: () => void commitAllChanges(dir) },
-      ],
+      type: "item",
+      label: "查看状态（git status）",
+      action: () => void terminal?.run(dir, "git status -sb"),
     },
-  ];
+    {
+      type: "item",
+      label: "终端日志（git log）",
+      action: () => void runGitLog(dir, logScope),
+    },
+    { type: "separator" },
+    { type: "item", label: "拉取（git pull）", action: () => void terminal?.run(dir, "git pull") },
+    { type: "item", label: "推送（git push）", action: () => void terminal?.run(dir, "git push") },
+    { type: "item", label: "提交改动…（git commit）", action: () => void commitAllChanges(dir) },
+  );
+  return [{ type: "submenu", label: "Git", entries }];
 }
 
 /** 按所选文件/目录查看提交历史；引号规则要等终端起来后才能确定 */
@@ -135,22 +163,6 @@ async function runGitLog(dir: string, scope: string): Promise<void> {
   // --oneline 只有短 hash 和标题，看不到作者；显式指定格式补上作者与日期
   const format = terminal.quoteArg("%h %ad %an  %s");
   await terminal.run(dir, `git log --graph --date=short -20 --pretty=${format}${filter}`);
-}
-
-/** 状态码配色：新增绿、修改橙、删除红、重命名/复制紫、未跟踪蓝 */
-const STATUS_COLORS: Record<string, string> = {
-  A: "#3fb950",
-  M: "#d29922",
-  D: "#f85149",
-  R: "#a371f7",
-  C: "#a371f7",
-  "?": "#58a6ff",
-};
-
-/** porcelain 两位状态码里取非空格那位决定颜色；?? 整体按未跟踪处理 */
-function statusColor(code: string): string {
-  if (code.includes("?")) return STATUS_COLORS["?"];
-  return STATUS_COLORS[code.trim().charAt(0)] ?? "#8b949e";
 }
 
 /** 还原文 git 加引号的路径：中文等非 ASCII 会被转成八进制字节转义 */
@@ -311,4 +323,6 @@ async function commitAllChanges(dir: string): Promise<void> {
     `git add -- ${args}`,
     `git commit -m ${shell.quoteArg(text)}`,
   ]);
+  // 命令是打进终端的，拿不到完成回调：稍等一拍再刷新文件树颜色
+  window.setTimeout(() => refreshGitStatus(), 1500);
 }

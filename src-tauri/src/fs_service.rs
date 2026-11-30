@@ -553,7 +553,8 @@ pub async fn pick_open_folder(app: tauri::AppHandle) -> Result<Option<String>, S
         .map(|p| display_path(&p)))
 }
 
-fn decode(bytes: &[u8]) -> Result<(String, String, bool), String> {
+/// 文本解码（BOM / UTF-8 / 自动探测 GBK 等）；git 版本内容对比也复用它
+pub(crate) fn decode(bytes: &[u8]) -> Result<(String, String, bool), String> {
     if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
         let text = String::from_utf8(bytes[3..].to_vec())
             .map_err(|_| "UTF-8 BOM 文件无法按 UTF-8 解码".to_string())?;

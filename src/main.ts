@@ -55,6 +55,7 @@ import {
 import { initTabSave, saveTab } from "./tab-save";
 import { scheduleAutoSave } from "./auto-save";
 import { initTabLifecycle, activate, closeTab } from "./tab-lifecycle";
+import { initDiffTab } from "./diff-tab";
 import {
   initFileOpen,
   newTab,
@@ -153,6 +154,7 @@ initPreviewTranslate();
 initSidebar({ openFolder });
 initTabSave({ renderTabs });
 initTabLifecycle({ renderTabs, syncSidebar, saveTab, newTab, onTabClosed: recordClosedTab });
+initDiffTab({ renderTabs, activate });
 initFileOpen({ renderTabs, refreshBinaryView });
 initTreeFiles({ renderTabs });
 initMenuActions({ toggleTree, toggleBlockMode });

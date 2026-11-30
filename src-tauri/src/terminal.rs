@@ -1,11 +1,14 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use portable_pty::{native_pty_system, CommandBuilder, PtySize};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+
+use crate::fs_service;
 
 /// 一个 PTY 会话：master 负责读取/尺寸调整，writer 负责写入，child 用于终止进程。
 /// 三者必须一起持有，drop 时由 portable-pty 负责释放对应句柄。
@@ -277,4 +280,297 @@ pub fn git_status(path: String) -> Result<Vec<String>, String> {
         .lines()
         .map(str::to_string)
         .collect())
+}
+
+/// 文件树着色用的单条状态：绝对路径（正斜杠）+ porcelain 两位状态码
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitStatusEntry {
+    pub path: String,
+    pub xy: String,
+}
+
+/// 整棵仓库的状态快照，root 用于前端把目录聚合限制在仓库范围内
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitStatusReport {
+    pub root: String,
+    pub entries: Vec<GitStatusEntry>,
+}
+
+/// 一次性拿到整个仓库的改动清单（文件树批量着色），
+/// 不在仓库中时返回 None，让前端直接清空颜色而不用处理错误
+#[tauri::command]
+pub fn git_status_map(path: String) -> Result<Option<GitStatusReport>, String> {
+    let dir = Path::new(&path);
+    let Some(root) = repo_root(dir) else {
+        return Ok(None);
+    };
+
+    // -z：路径不转义、按 NUL 分隔，中文路径无需还原八进制引号；
+    // --untracked-files=all 把未跟踪目录展开成文件，着色才能落到叶子行
+    let output = git_command()
+        .arg("-C")
+        .arg(&root)
+        .args(["status", "--porcelain", "-z", "--untracked-files=all"])
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "读取 git 状态失败".to_string()
+        } else {
+            stderr
+        });
+    }
+
+    let bytes = output.stdout;
+    let root = root.trim_end_matches('/').to_string();
+    let mut entries = Vec::new();
+    let mut cursor = 0usize;
+    while cursor < bytes.len() {
+        let Some(offset) = bytes[cursor..].iter().position(|b| *b == 0) else {
+            break;
+        };
+        let record = &bytes[cursor..cursor + offset];
+        cursor += offset + 1;
+        // 最短是 "XY <path>"；坏数据直接跳过，不让整棵树着色失败
+        if record.len() < 4 {
+            continue;
+        }
+        let xy = String::from_utf8_lossy(&record[..2]).to_string();
+        let relative = String::from_utf8_lossy(&record[3..]).replace('\\', "/");
+        // 重命名/复制会多带一段旧路径（也是 NUL 结尾），需要一起跳过
+        if xy.contains('R') || xy.contains('C') {
+            match bytes[cursor..].iter().position(|b| *b == 0) {
+                Some(extra) => cursor += extra + 1,
+                None => cursor = bytes.len(),
+            }
+        }
+        if relative.is_empty() {
+            continue;
+        }
+        // porcelain 的路径相对仓库根，拼回绝对路径供前端直接与树节点比对
+        entries.push(GitStatusEntry {
+            path: format!("{root}/{relative}"),
+            xy,
+        });
+    }
+    Ok(Some(GitStatusReport { root, entries }))
+}
+
+/// 对比时允许的最大体积：再大容易把 IPC 和渲染拖垮
+const MAX_DIFF_BYTES: u64 = 5 * 1024 * 1024;
+
+/// 某个版本里的文件内容：exists=false 表示该版本里没有这个路径
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitBlob {
+    pub exists: bool,
+    pub content: String,
+    pub encoding: String,
+    pub binary: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitCommit {
+    pub hash: String,
+    pub short: String,
+    pub date: String,
+    pub author: String,
+    pub subject: String,
+}
+
+/// 统一成正斜杠，并去掉 Windows canonicalize 可能加上的 \\?\ 前缀
+fn native_path(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    text.strip_prefix("//?/")
+        .map(|rest| rest.to_string())
+        .unwrap_or(text)
+}
+
+/// 仓库根目录下的相对路径（git 的 rev:path 只认这种写法）
+fn strip_root(root: &str, file: &str) -> Option<String> {
+    let root = root.trim_end_matches('/');
+    let prefix = file.get(..root.len())?;
+    if !prefix.eq_ignore_ascii_case(root) {
+        return None;
+    }
+    file.get(root.len()..)?.strip_prefix('/').map(str::to_string)
+}
+
+fn repo_root(dir: &Path) -> Option<String> {
+    let output = git_command()
+        .arg("-C")
+        .arg(dir)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let root = String::from_utf8_lossy(&output.stdout).trim().replace('\\', "/");
+    if root.is_empty() {
+        None
+    } else {
+        Some(root)
+    }
+}
+
+/// 文件与其所在目录：git 命令统一用「父目录作为 cwd + 文件名作为 pathspec」
+fn split_file(path: &str) -> Result<(PathBuf, String), String> {
+    let p = Path::new(path);
+    let dir = p
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .map(Path::to_path_buf)
+        .ok_or_else(|| format!("无法识别文件路径：{path}"))?;
+    let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| format!("无法识别文件名：{path}"))?;
+    Ok((dir, name))
+}
+
+fn decode_blob(bytes: &[u8]) -> Result<GitBlob, String> {
+    if bytes.len() as u64 > MAX_DIFF_BYTES {
+        return Err("文件超过 5 MB，无法对比".to_string());
+    }
+    if bytes.iter().take(8192).any(|b| *b == 0) {
+        return Ok(GitBlob {
+            exists: true,
+            content: String::new(),
+            encoding: "UTF-8".to_string(),
+            binary: true,
+        });
+    }
+    let (text, encoding, _) = fs_service::decode(bytes)?;
+    Ok(GitBlob {
+        exists: true,
+        content: text.replace("\r\n", "\n").replace('\r', "\n"),
+        encoding,
+        binary: false,
+    })
+}
+
+/// 读取某个提交（HEAD、短 hash 等）里的文件内容，供对比标签页使用
+#[tauri::command]
+pub fn git_show(path: String, rev: String) -> Result<GitBlob, String> {
+    let (dir, _) = split_file(&path)?;
+    let root = repo_root(&dir).ok_or_else(|| "不在 git 仓库中".to_string())?;
+    let relative = strip_root(&root, &native_path(Path::new(&path)))
+        .ok_or_else(|| "无法计算仓库内相对路径".to_string())?;
+    let spec = format!("{rev}:{relative}");
+
+    let output = git_command()
+        .arg("-C")
+        .arg(&root)
+        .arg("show")
+        .arg(&spec)
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        // 该版本里没有这个路径（新文件 / 未跟踪 / 当时还没创建）：
+        // 按“不存在”返回，让前端把这一侧渲染成空，而不是整次对比失败
+        if stderr.contains("exists on disk, but not in") || stderr.contains("does not exist in") {
+            return Ok(GitBlob {
+                exists: false,
+                content: String::new(),
+                encoding: "UTF-8".to_string(),
+                binary: false,
+            });
+        }
+        return Err(stderr.trim().to_string());
+    }
+    decode_blob(&output.stdout)
+}
+
+/// 单个文件的提交历史（含改名追踪），最新的在前
+#[tauri::command]
+pub fn git_file_log(path: String, limit: Option<u32>) -> Result<Vec<GitCommit>, String> {
+    let (dir, name) = split_file(&path)?;
+    let count = limit.unwrap_or(50).clamp(1, 500).to_string();
+    let output = git_command()
+        .arg("--literal-pathspecs")
+        .arg("-C")
+        .arg(&dir)
+        .args([
+            "log",
+            "--follow",
+            "--date=short",
+            "-n",
+            count.as_str(),
+            "--pretty=%H%x1f%h%x1f%ad%x1f%an%x1f%s",
+            "--",
+            name.as_str(),
+        ])
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "读取提交历史失败".to_string()
+        } else {
+            stderr
+        });
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.splitn(5, '\u{1f}');
+            Some(GitCommit {
+                hash: parts.next()?.to_string(),
+                short: parts.next()?.to_string(),
+                date: parts.next()?.to_string(),
+                author: parts.next()?.to_string(),
+                subject: parts.next().unwrap_or("").to_string(),
+            })
+        })
+        .collect())
+}
+
+/// 撤销工作区修改：把文件恢复成暂存区 / HEAD 的内容（等价于 IDEA 的 Rollback）
+#[tauri::command]
+pub fn git_restore(path: String) -> Result<(), String> {
+    let (dir, name) = split_file(&path)?;
+    let output = git_command()
+        .arg("--literal-pathspecs")
+        .arg("-C")
+        .arg(&dir)
+        .args(["checkout", "--", name.as_str()])
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "撤销修改失败".to_string()
+        } else {
+            stderr
+        });
+    }
+    Ok(())
+}
+
+/// 把文件加入暂存区
+#[tauri::command]
+pub fn git_add(path: String) -> Result<(), String> {
+    let (dir, name) = split_file(&path)?;
+    let output = git_command()
+        .arg("--literal-pathspecs")
+        .arg("-C")
+        .arg(&dir)
+        .args(["add", "--", name.as_str()])
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "添加到暂存区失败".to_string()
+        } else {
+            stderr
+        });
+    }
+    Ok(())
 }

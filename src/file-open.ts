@@ -52,7 +52,7 @@ export async function openPath(path: string, activateAfter = true, record = fals
   const { store } = app;
   const normalized = normalizePath(path);
   const existing = store.tabs.find(
-    (tab) => tab.path && normalizePath(tab.path) === normalized,
+    (tab) => tab.path && !tab.diff && normalizePath(tab.path) === normalized,
   );
   if (existing) {
     if (activateAfter) await activate(existing.id);
@@ -125,7 +125,7 @@ export async function openMediaReplacingCurrent(path: string): Promise<void> {
   const { store } = app;
   const normalized = normalizePath(path);
   const existing = store.tabs.find(
-    (tab) => tab.path && normalizePath(tab.path) === normalized,
+    (tab) => tab.path && !tab.diff && normalizePath(tab.path) === normalized,
   );
   if (existing) {
     await activate(existing.id);
@@ -141,7 +141,7 @@ export async function openMediaReplacingCurrent(path: string): Promise<void> {
       ? active
       : playingPath
         ? store.tabs.find(
-            (tab) => tab.path && normalizePath(tab.path) === normalizePath(playingPath),
+            (tab) => tab.path && !tab.diff && normalizePath(tab.path) === normalizePath(playingPath),
           ) ?? null
         : null;
   // 找不到可复用的音频标签时（比如从没播放过）退化成普通打开
@@ -201,7 +201,7 @@ export async function openFileFromTree(path: string, mode: OpenMode): Promise<vo
   if (kind === "audio") setAutoplay(path);
 
   const opened = store.tabs.find(
-    (tab) => tab.path && normalizePath(tab.path) === normalized,
+    (tab) => tab.path && !tab.diff && normalizePath(tab.path) === normalized,
   );
   if (opened) {
     await activate(opened.id);
