@@ -35,13 +35,16 @@ pub struct Overview {
 }
 
 /// 静态信息（CPU 型号、磁盘型号/容量）几乎不变，缓存后刷新只查使用率与内存
+#[cfg(target_os = "windows")]
 struct StaticInfo {
     cpus: Vec<CpuInfo>,
     disks: Vec<DiskHealth>,
 }
 
+#[cfg(target_os = "windows")]
 static STATIC_CACHE: std::sync::Mutex<Option<(std::time::Instant, StaticInfo)>> =
     std::sync::Mutex::new(None);
+#[cfg(target_os = "windows")]
 const STATIC_TTL_SECS: u64 = 600;
 
 #[tauri::command]
