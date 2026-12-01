@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { showContextMenu, type MenuEntry } from "./context-menu";
-import { ask, message, promptText } from "./dialogs";
+import { ask, closeModal, message } from "./dialogs";
 import type { FileTree, TreeEntry } from "./file-tree";
 import { compareWithHead, restoreFile, showFileHistory, stageFile } from "./git-diff-actions";
 import { refreshGitStatus, statusColor } from "./git-status";
@@ -288,6 +288,9 @@ interface ChangePicker {
   element: HTMLElement;
   /** 当前勾选的文件路径；弹窗关闭后仍可读取 */
   selected(): string[];
+  /** 输入框里的提交信息（已去首尾空白） */
+  message(): string;
+  focusMessage(): void;
 }
 
 /** 把 git status --porcelain 的行渲染成带复选框的清单：状态码着色 + 文件路径 */
@@ -319,6 +322,20 @@ function buildChangePicker(changes: string[]): ChangePicker {
   list.style.cssText =
     "max-height:260px;overflow-y:auto;text-align:left;font-family:Consolas,monospace;font-size:12px;line-height:1.6;";
   wrap.append(list);
+
+  // 提交信息直接放在清单里，省掉再弹一次输入框
+  const msgLabel = document.createElement("label");
+  msgLabel.style.cssText =
+    "display:flex;flex-direction:column;gap:4px;margin:10px 0 2px;font-size:12px;";
+  const msgTitle = document.createElement("span");
+  msgTitle.textContent = "提交信息";
+  const msgInput = document.createElement("input");
+  msgInput.type = "text";
+  msgInput.placeholder = "填写提交信息，回车即提交";
+  msgInput.style.cssText =
+    "padding:4px 6px;font:inherit;color:inherit;background:transparent;border:1px solid var(--border, #555);border-radius:4px;";
+  msgLabel.append(msgTitle, msgInput);
+  wrap.append(msgLabel);
 
   const boxes: HTMLInputElement[] = [];
   const syncCount = () => {
@@ -357,6 +374,14 @@ function buildChangePicker(changes: string[]): ChangePicker {
   });
   syncCount();
 
+  // 回车等价于点「继续提交」；输入法组字中的回车不当作确认
+  msgInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      closeModal("ok");
+    }
+  });
+
   return {
     element: wrap,
     selected: () =>
@@ -364,6 +389,8 @@ function buildChangePicker(changes: string[]): ChangePicker {
         .filter((box) => box.checked)
         .map((box) => box.dataset.path ?? "")
         .filter((path) => path.length > 0),
+    message: () => msgInput.value.trim(),
+    focusMessage: () => msgInput.focus(),
   };
 }
 
@@ -371,29 +398,47 @@ async function commitAllChanges(dir: string): Promise<void> {
   // 存成局部常量：多个 await 之后模块级变量的类型收窄会失效
   const shell = terminal;
   if (!shell) return;
+  // porcelain 的路径始终相对仓库根；若在文件所在子目录执行 add，
+  // 根相对路径会被再拼一层（ai/x/data/a.json → data/ai/...）。统一在仓库根执行
+  const repo = await invoke<GitRepoInfo | null>("git_repo_info", { path: dir }).catch(
+    () => null,
+  );
+  const workRoot = repo?.root ?? dir;
   // 提交前先展示改动清单，让用户勾选这次提交包含哪些文件
-  const changes = await invoke<string[]>("git_status", { path: dir }).catch(() => [] as string[]);
+  const changes = await invoke<string[]>("git_status", { path: workRoot }).catch(
+    () => [] as string[],
+  );
   if (changes.length === 0) {
     await message("没有可提交的改动（工作区是干净的）。");
     return;
   }
   const picker = buildChangePicker(changes);
-  const choice = await ask(picker.element, [
-    { label: "继续提交", value: "ok", primary: true },
-    { label: "取消", value: "cancel" },
-  ]);
-  if (choice !== "ok") return;
-  // 弹窗只是隐藏、DOM 还在，关闭后照常读取勾选结果
-  const picked = picker.selected();
-  if (picked.length === 0) {
-    await message("请至少勾选一个文件。");
-    return;
+  // 清单与提交信息在同一个弹窗里；勾选或信息为空时提示后重新打开，保留已填状态
+  let picked: string[] = [];
+  let text = "";
+  for (;;) {
+    const answer = ask(picker.element, [
+      { label: "继续提交", value: "ok", primary: true },
+      { label: "取消", value: "cancel" },
+    ]);
+    picker.focusMessage();
+    if ((await answer) !== "ok") return;
+    // 弹窗只是隐藏、DOM 还在，关闭后照常读取勾选与输入结果
+    picked = picker.selected();
+    text = picker.message();
+    if (picked.length === 0) {
+      await message("请至少勾选一个文件。");
+      continue;
+    }
+    if (!text) {
+      await message("请填写提交信息。");
+      continue;
+    }
+    break;
   }
-  const text = await promptText("提交信息");
-  if (!text) return;
   // 先清空暂存区，再只暂存勾选的文件，避免把未勾选的改动一起提交出去
   const args = picked.map((path) => shell.quoteArg(path)).join(" ");
-  await shell.run(dir, [
+  await shell.run(workRoot, [
     "git reset --quiet",
     `git add -- ${args}`,
     `git commit -m ${shell.quoteArg(text)}`,
