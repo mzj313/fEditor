@@ -50,6 +50,8 @@ export interface Tab {
   large?: LargeFileInfo;
   /** 画板标签：SVG 文本 + 可视化手绘画布 */
   canvas?: boolean;
+  /** HTML 预览是否执行页面脚本；默认关闭，只在当前会话生效 */
+  htmlScripts?: boolean;
   /** Git 对比标签：独立标签，渲染在编辑区位置 */
   diff?: GitDiff;
   /** Markdown 预览缓存：内容与路径都没变时直接复用，跳过整页重渲染 */
@@ -94,6 +96,12 @@ export function isSvg(title: string): boolean {
   return title.toLowerCase().endsWith(".svg");
 }
 
+/** HTML 页面：预览走沙箱 iframe 渲染，不再只是源码着色。 */
+export function isHtml(title: string): boolean {
+  const lower = title.toLowerCase();
+  return lower.endsWith(".html") || lower.endsWith(".htm");
+}
+
 /** JSON 文件需要语法高亮与格式化入口，扩展名大小写不敏感。 */
 export function isJson(title: string): boolean {
   return title.toLowerCase().endsWith(".json");
@@ -135,11 +143,125 @@ export function binaryKindOf(title: string): BinaryKind | null {
   return null;
 }
 
+/** 支持只读代码预览的扩展名 → highlight.js 语言名 */
+const CODE_PREVIEW_LANGS: Record<string, string> = {
+  json: "json",
+  jsonc: "json",
+  json5: "json",
+  yaml: "yaml",
+  yml: "yaml",
+  toml: "ini",
+  ini: "ini",
+  cfg: "ini",
+  conf: "ini",
+  properties: "ini",
+  env: "ini",
+  editorconfig: "ini",
+  xml: "xml",
+  xsd: "xml",
+  xsl: "xml",
+  xslt: "xml",
+  plist: "xml",
+  csproj: "xml",
+  props: "xml",
+  targets: "xml",
+  xaml: "xml",
+  resx: "xml",
+  config: "xml",
+  wsdl: "xml",
+  rss: "xml",
+  atom: "xml",
+  html: "xml",
+  htm: "xml",
+  xhtml: "xml",
+  vue: "xml",
+  css: "css",
+  less: "less",
+  scss: "scss",
+  sass: "scss",
+  js: "javascript",
+  mjs: "javascript",
+  cjs: "javascript",
+  jsx: "javascript",
+  ts: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  tsx: "typescript",
+  java: "java",
+  kt: "kotlin",
+  kts: "kotlin",
+  go: "go",
+  rs: "rust",
+  rb: "ruby",
+  c: "c",
+  h: "c",
+  cc: "cpp",
+  cpp: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
+  hxx: "cpp",
+  cs: "csharp",
+  php: "php",
+  py: "python",
+  lua: "lua",
+  r: "r",
+  swift: "swift",
+  sql: "sql",
+  sh: "bash",
+  bash: "bash",
+  zsh: "bash",
+  pl: "perl",
+  pm: "perl",
+};
+
+/** 该文件是否有只读代码预览；返回 highlight.js 语言名，无预览返回 null */
+export function codePreviewLanguage(title: string): string | null {
+  const unified = title.toLowerCase().replace(/\\/g, "/");
+  const name = unified.slice(unified.lastIndexOf("/") + 1);
+  if (name === "makefile" || name === "gnumakefile") return "makefile";
+  // .env / .env.local 这类没有常规扩展名的配置按 ini 着色
+  if (name.startsWith(".env")) return "ini";
+  const dot = name.lastIndexOf(".");
+  if (dot < 0) return null;
+  return CODE_PREVIEW_LANGS[name.slice(dot + 1)] ?? null;
+}
+
+/** 代码预览语言在状态栏的显示名 */
+const CODE_PREVIEW_LABELS: Record<string, string> = {
+  json: "JSON",
+  yaml: "YAML",
+  ini: "INI / TOML",
+  xml: "XML / HTML",
+  css: "CSS",
+  less: "Less",
+  scss: "Sass",
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  java: "Java",
+  kotlin: "Kotlin",
+  go: "Go",
+  rust: "Rust",
+  ruby: "Ruby",
+  c: "C",
+  cpp: "C++",
+  csharp: "C#",
+  php: "PHP",
+  python: "Python",
+  lua: "Lua",
+  r: "R",
+  swift: "Swift",
+  sql: "SQL",
+  bash: "Shell",
+  perl: "Perl",
+  makefile: "Makefile",
+};
+
 export function languageOf(title: string): string {
   if (isMarkdown(title)) return "Markdown";
   if (isJson(title)) return "JSON";
   if (isYaml(title)) return "YAML";
   if (isToml(title)) return "TOML";
+  if (isHtml(title)) return "HTML";
   const binary = binaryKindOf(title);
   if (binary === "pdf") return "PDF 预览";
   if (binary === "docx") return "Word 预览";
@@ -148,6 +270,9 @@ export function languageOf(title: string): string {
   if (binary === "video") return "视频";
   if (binary === "mind") return "思维导图";
   if (binary === "archive") return "压缩包预览";
+  if (title.toLowerCase().endsWith(".log")) return "日志";
+  const codeLang = codePreviewLanguage(title);
+  if (codeLang) return CODE_PREVIEW_LABELS[codeLang] ?? "纯文本";
   return "纯文本";
 }
 

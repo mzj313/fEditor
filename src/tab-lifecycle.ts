@@ -6,13 +6,13 @@ import { hideDiff, renderDiffTab } from "./diff-tab";
 import { hideLargeBar, showLargeChunk } from "./large-file";
 import {
   hidePreview,
+  isPreviewable,
   showBinary,
   showBinaryPanel,
   showPreview,
   stagePreviewPanel,
   restorePreviewScroll,
 } from "./preview-panel";
-import { isMindText } from "./mindmap";
 import { languageSupportFor } from "./file-langs";
 import { scheduleSessionSave } from "./session";
 import { buildSession } from "./session-state";
@@ -268,10 +268,7 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
   hideDiff();
   hideLargeBar();
   // 预览型标签先切到预览面板占位，避免渲染完成前编辑器原文先闪现
-  const willPreview =
-    !tab.binary &&
-    tab.preview &&
-    (isMarkdown(tab.title) || isSvg(tab.title) || isMindText(tab.title) || isCsv(tab.title));
+  const willPreview = !tab.binary && tab.preview && isPreviewable(tab.title);
   if (willPreview) stagePreviewPanel();
 
   // Git 对比标签不承载编辑器内容：给一个只读空状态占住 editor，

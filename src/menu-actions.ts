@@ -232,6 +232,7 @@ async function showFeatures(): Promise<void> {
       "编辑",
       [
         "Markdown、JSON、YAML、TOML、XML/HTML、CSS、JS/TS、SQL、INI、Shell 等语法高亮",
+        "日志文件（.log）按时间戳、ERROR/WARN/INFO 级别、URL 与路径着色",
         "查找 Ctrl+F、替换 Ctrl+H；JSON 行号栏可折叠代码块",
         "侧栏搜索支持文件名与全文两种模式，全文可切换大小写与正则，Ctrl+Shift+H 直接唤起",
         "列块模式 Ctrl+Alt+B；格式化文档 Ctrl+Shift+F，支持只格式化选中部分",
@@ -246,13 +247,16 @@ async function showFeatures(): Promise<void> {
         "响应可查看状态、耗时、大小、响应头，HTML 响应支持沙箱预览（不执行脚本）",
         "请求与最近 30 条历史自动保存在本地，可一键复制为 curl",
         "系统信息 Ctrl+Shift+I：查看 CPU 使用率、内存占用与物理磁盘健康度、温度、通电时间，可开启 30 秒自动刷新",
+        "音视频同步播放器：独立窗口，音频进度自动对齐 PDF 页码，手动翻页后继续跟随",
       ],
     ],
     [
       "预览",
       [
         "Markdown 实时预览与文档目录，Ctrl+E 切换编辑与预览",
-        "CSV / TSV 默认以表格预览打开，可切回文本编辑",
+        "Markdown 代码块按语言着色，CSV / TSV 默认以表格预览打开",
+        "JSON / YAML / TOML / XML / CSS / JS / TS 等代码与配置文件支持只读语法高亮预览",
+        "HTML 页面支持沙箱渲染预览：默认禁用脚本，可在预览右上角切换为交互模式",
         "Word 预览支持左侧标题目录；PDF、图片、音视频直接预览",
         "Markdown 打印预览可导出 PDF",
       ],
@@ -272,15 +276,18 @@ async function showFeatures(): Promise<void> {
         "弹出延迟可调，范围 0.1 ~ 2 秒",
         "内置离线英汉词典；未收录的词可手动点击联网翻译，支持中译英",
         "选中多个词可整体翻译词组，并可朗读",
+        "选中中文悬停：内置口语语料命中时给出地道说法与正式表达，配要点提示；未命中的标注为机器直译",
       ],
     ],
     [
       "资源管理器与终端",
       [
         "工作区文件树，自动忽略 node_modules、.git 等目录",
+        "快速访问可固定常用目录（目录右键或区块右上角 +），拖拽可调整顺序，未打开工作区时也能一键进入",
         "文件名搜索，可指定搜索层数，结果在当前标签打开",
         "集成终端；工作区文件树按 Git 状态着色，提交前的改动清单也按状态分色显示",
         "文件右键可对比 Git 差异（与 HEAD 或历史提交，支持词级高亮与改动导航），并支持撤销修改、加入暂存区",
+        "文件右键可用系统默认程序打开（HTML 交给浏览器、图片交给看图工具等）",
         "终端标题栏可一键最大化（或双击标题栏），编辑区 Ctrl+Alt+M 可隐藏侧栏与底部面板专注写作",
         "设置中可一键注册资源管理器右键菜单，无需管理员权限",
       ],
@@ -329,7 +336,7 @@ async function showAbout(): Promise<void> {
     "",
     "支持格式",
     "编辑：Markdown、JSON、YAML、TOML、XML/HTML、CSS、JS/TS、SQL、INI、Shell 及各类文本 / 源码文件",
-    "预览：PDF、Word（.docx）、图片（png/jpg/gif/webp/bmp/ico）、音频（mp3/m4a/wav/aac/flac）、视频（mp4/webm）",
+    "预览：PDF、Word（.docx）、图片（png/jpg/gif/webp/bmp/ico）、音频（mp3/m4a/wav/aac/flac）、视频（mp4/webm）、HTML 网页",
     "导出：Markdown 打印预览生成 PDF",
     "上限：文本 100 MB（超过时可确认后继续打开），PDF / Word 100 MB，图片 40 MB，音视频 100 MB",
   ];
@@ -429,6 +436,10 @@ export async function handleMenuAction(action: string): Promise<void> {
       break;
     case "settings.open":
       openSettingsDialog();
+      break;
+    case "tools.media-player":
+      // 独立窗口，文件在窗口内自行选择，不占用编辑器标签
+      await invoke("open_audio_player");
       break;
     case "edit.block":
       deps.toggleBlockMode();

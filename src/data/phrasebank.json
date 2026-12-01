@@ -1,0 +1,7638 @@
+{
+  "meta": {
+    "version": 1,
+    "name": "中译英口语语料库",
+    "note": "人工校对的口语表达。命中即用，不命中才交给本地模型做忠实直译。模型不得自由改写。",
+    "scenes": [
+      "日常",
+      "工作",
+      "旅行",
+      "学习",
+      "校园",
+      "课本句型",
+      "初中",
+      "高中",
+      "大学"
+    ],
+    "fields": {
+      "id": "稳定唯一编号，不要改",
+      "scene": "场景",
+      "zh": "中文原句",
+      "variants": "同义/口语变体，用于扩大命中面",
+      "say": "主推说法，日常口语，真人会这么讲",
+      "alt": "稍正式说法，适合工作场合",
+      "tip": "中文要点，点出关键搭配或语气差别",
+      "trap": "常见的中式错误，只用于校对提醒，不进对外文案",
+      "tags": "功能标签",
+      "status": "pending | approved | fix"
+    },
+    "match": {
+      "order": [
+        "精确命中 zh 或 variants",
+        "去标点与语气词后命中",
+        "向量兜底(相似度阈值建议 0.86 以上)"
+      ],
+      "normalize": "去掉标点，以及 吧/啊/呢/嘛/哦/哈 等句末语气词",
+      "principle": "宁可不命中，也不要误命中。误命中给出不相干的地道句，比忠实直译更糟。"
+    },
+    "warning": "这套语料只覆盖高频与模型易错两类，不追求覆盖率。未命中时模型只做忠实翻译，并标注「直译，非地道表达」。"
+  },
+  "items": [
+    {
+      "id": "daily_01",
+      "scene": "日常",
+      "zh": "我觉得还行吧，不算特别好。",
+      "variants": [
+        "还行吧",
+        "还可以吧",
+        "一般般吧"
+      ],
+      "say": "It's okay, I guess. Nothing special.",
+      "alt": "It's perfectly fine, though not outstanding.",
+      "tip": "I guess 带一点勉强的语气，比 I think it's okay 自然",
+      "trap": "别逐字说 I think it's okay, not very good",
+      "tags": [
+        "评价",
+        "勉强"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_02",
+      "scene": "日常",
+      "zh": "随便，你定吧。",
+      "variants": [
+        "你定",
+        "都行",
+        "我随便"
+      ],
+      "say": "Up to you.",
+      "alt": "I'll leave the choice to you.",
+      "tip": "Up to you 是「你定」最省事的说法",
+      "trap": "别说 Whatever you want，容易显得不耐烦",
+      "tags": [
+        "决定",
+        "随意"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_03",
+      "scene": "日常",
+      "zh": "我马上就好，等我一下。",
+      "variants": [
+        "等一下",
+        "马上就好",
+        "稍等啊"
+      ],
+      "say": "Give me a sec.",
+      "alt": "I'll be ready in a moment.",
+      "tip": "a sec 不是真的一秒，就是「稍等」",
+      "trap": "别说 Wait me，wait 不能直接接人",
+      "tags": [
+        "催促",
+        "等待"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_04",
+      "scene": "日常",
+      "zh": "说曹操曹操到。",
+      "variants": [
+        "说曹操",
+        "刚说到他",
+        "一提他就来了"
+      ],
+      "say": "Speak of the devil.",
+      "alt": "We were just talking about you.",
+      "tip": "固定习语，不带任何恶意或宗教含义",
+      "trap": "别说 Say Cao Cao，模型会这样直译",
+      "tags": [
+        "习语",
+        "巧合"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_05",
+      "scene": "日常",
+      "zh": "别担心，船到桥头自然直。",
+      "variants": [
+        "船到桥头",
+        "会有办法的",
+        "到时候再说"
+      ],
+      "say": "Don't worry, it'll work out.",
+      "alt": "We'll cross that bridge when we come to it.",
+      "tip": "work out＝事情会有结果；后一句更偏「到时再处理」",
+      "trap": "别直译 the boat reaches the bridge",
+      "tags": [
+        "习语",
+        "安慰"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_06",
+      "scene": "日常",
+      "zh": "这事我来盯，你不用管了。",
+      "variants": [
+        "我来盯",
+        "我盯着",
+        "交给我吧"
+      ],
+      "say": "I'll keep an eye on it — don't worry about it.",
+      "alt": "I'll take care of it; you can leave it with me.",
+      "tip": "keep an eye on 是盯进展，take care of 是全包了",
+      "trap": "别用 stare at，那是「盯着看」",
+      "tags": [
+        "承诺",
+        "分工"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_07",
+      "scene": "日常",
+      "zh": "你先别急，让我把话说完。",
+      "variants": [
+        "让我说完",
+        "听我说完",
+        "别打断我"
+      ],
+      "say": "Hang on — let me finish.",
+      "alt": "Please let me finish before you respond.",
+      "tip": "Hang on 是「等一下」，不是让人挂电话",
+      "trap": "别用 Take it easy, I'll get to it，意思全变了",
+      "tags": [
+        "打断",
+        "解释"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_08",
+      "scene": "日常",
+      "zh": "他这个人挺实在的。",
+      "variants": [
+        "挺实在",
+        "人很实在",
+        "不虚"
+      ],
+      "say": "He's pretty down-to-earth.",
+      "alt": "He's a very straightforward person.",
+      "tip": "down-to-earth 带「不虚浮」的褒义",
+      "trap": "别说 He is a real person",
+      "tags": [
+        "评价",
+        "性格"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_09",
+      "scene": "日常",
+      "zh": "要不咱们换个时间？",
+      "variants": [
+        "换个时间",
+        "改个时间",
+        "另约时间"
+      ],
+      "say": "Could we do another time?",
+      "alt": "Would it be possible to reschedule?",
+      "tip": "do another time 比 change the time 自然",
+      "trap": "别说 Let's change the time，像在改时钟",
+      "tags": [
+        "邀约",
+        "改期"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_10",
+      "scene": "日常",
+      "zh": "我请你吃个饭吧，就当赔个不是。",
+      "variants": [
+        "请你吃饭",
+        "赔个不是",
+        "算我道歉"
+      ],
+      "say": "Let me take you out to dinner to make it up to you.",
+      "alt": "I'd like to treat you to dinner as an apology.",
+      "tip": "take sb out / treat sb to 都是「请客」",
+      "trap": "别说 I'll have a meal with you",
+      "tags": [
+        "道歉",
+        "请客"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_11",
+      "scene": "日常",
+      "zh": "你要是不方便就直说，别勉强。",
+      "variants": [
+        "不方便就直说",
+        "别勉强",
+        "不方便就算了"
+      ],
+      "say": "If it doesn't work for you, just say so — no pressure.",
+      "alt": "Please feel free to decline if it's inconvenient.",
+      "tip": "no pressure 是「不勉强」最自然的对应",
+      "trap": "别用 don't force yourself，听着像劝人干体力活",
+      "tags": [
+        "体谅",
+        "邀约"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_12",
+      "scene": "日常",
+      "zh": "他说话老是拐弯抹角的。",
+      "variants": [
+        "拐弯抹角",
+        "说话绕",
+        "不直说"
+      ],
+      "say": "He never gives you a straight answer.",
+      "alt": "He tends to be evasive in conversation.",
+      "tip": "straight answer＝直给的回答",
+      "trap": "千万别说 goes around the bend，那是「发疯」",
+      "tags": [
+        "评价",
+        "说话方式"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_13",
+      "scene": "日常",
+      "zh": "你这话说得有点过了。",
+      "variants": [
+        "说得过了",
+        "有点过分",
+        "话说重了"
+      ],
+      "say": "That's a bit out of line.",
+      "alt": "That remark was somewhat inappropriate.",
+      "tip": "out of line＝越界、过分",
+      "trap": "别用 That's not fair，意思变成「不公平」",
+      "tags": [
+        "不满",
+        "边界"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_14",
+      "scene": "日常",
+      "zh": "不是我说你，你这次确实欠考虑。",
+      "variants": [
+        "不是我说你",
+        "欠考虑",
+        "没想周全"
+      ],
+      "say": "I don't mean to be hard on you, but you really didn't think this through.",
+      "alt": "With respect, this decision seems to have been made without due consideration.",
+      "tip": "I don't mean to… 才是「不是我说你」的功能对应",
+      "trap": "别直译 I'm not saying you",
+      "tags": [
+        "批评",
+        "铺垫"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_15",
+      "scene": "日常",
+      "zh": "咱们先把丑话说在前面。",
+      "variants": [
+        "丑话说在前",
+        "先说清楚",
+        "先把话挑明"
+      ],
+      "say": "Let's get the awkward stuff out of the way first.",
+      "alt": "Let me raise the difficult points upfront.",
+      "tip": "get … out of the way＝先把难处理的事处理掉",
+      "trap": "别直译 put the ugly words first",
+      "tags": [
+        "谈判",
+        "开场"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_01",
+      "scene": "工作",
+      "zh": "这个我回头再想想。",
+      "variants": [
+        "回头再想",
+        "我再想想",
+        "回去想想"
+      ],
+      "say": "Let me sleep on it and get back to you.",
+      "alt": "I'll give it some thought and revert.",
+      "tip": "sleep on it＝想一晚；get back to you＝回头答复",
+      "trap": "别说 I'll think about it later，丢了「会回复你」",
+      "tags": [
+        "延后",
+        "答复"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_02",
+      "scene": "工作",
+      "zh": "我尽量赶在周末之前弄完。",
+      "variants": [
+        "尽量赶在周末",
+        "周末前弄完",
+        "争取周末前"
+      ],
+      "say": "I'll try to wrap it up by the weekend.",
+      "alt": "I'll aim to have it completed before the weekend.",
+      "tip": "wrap up＝收尾；by the weekend 含「不晚于」",
+      "trap": "别把「尽量」直译成 I try",
+      "tags": [
+        "进度",
+        "承诺"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_03",
+      "scene": "工作",
+      "zh": "这个价格有点超出我的预算了。",
+      "variants": [
+        "超出预算",
+        "太贵了",
+        "预算不够"
+      ],
+      "say": "That's a bit over my budget.",
+      "alt": "That's slightly beyond what we had budgeted.",
+      "tip": "over budget 是固定搭配",
+      "trap": "别说 more than I was expecting，那只是「比预想贵」",
+      "tags": [
+        "议价",
+        "预算"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_04",
+      "scene": "工作",
+      "zh": "麻烦你把这份文件发到我邮箱。",
+      "variants": [
+        "发我邮箱",
+        "邮件发给我",
+        "把文件发过来"
+      ],
+      "say": "Could you send that over to my email?",
+      "alt": "Would you mind emailing me the document?",
+      "tip": "send over 是「发过来」的口语说法",
+      "trap": "别用 I trouble you to...",
+      "tags": [
+        "请求",
+        "文件"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_05",
+      "scene": "工作",
+      "zh": "我在地铁上，信号不太好，等下再说。",
+      "variants": [
+        "信号不好",
+        "在地铁上",
+        "等下再说"
+      ],
+      "say": "I'm on the subway — bad reception. Can I call you back?",
+      "alt": "I'm on the metro with poor signal; I'll follow up shortly.",
+      "tip": "reception 专指手机信号",
+      "trap": "别只说 I'll catch up later，把原因整段丢了",
+      "tags": [
+        "通话",
+        "解释"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_06",
+      "scene": "工作",
+      "zh": "我们先把这个方案过一遍。",
+      "variants": [
+        "过一遍",
+        "对一下方案",
+        "先看看方案"
+      ],
+      "say": "Let's walk through the proposal first.",
+      "alt": "Let's review the proposal together first.",
+      "tip": "walk through＝逐项过一遍",
+      "trap": "别说 pass the plan once",
+      "tags": [
+        "会议",
+        "讨论"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_07",
+      "scene": "工作",
+      "zh": "这个功能还没上线。",
+      "variants": [
+        "还没上线",
+        "功能没上",
+        "还没发布"
+      ],
+      "say": "That feature hasn't shipped yet.",
+      "alt": "That functionality is not yet available in production.",
+      "tip": "ship＝上线，研发口语里很常用",
+      "trap": "别说 not on the line",
+      "tags": [
+        "研发",
+        "状态"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_08",
+      "scene": "工作",
+      "zh": "我这会儿走不开，晚点回你。",
+      "variants": [
+        "走不开",
+        "现在没空",
+        "晚点回你"
+      ],
+      "say": "I'm tied up at the moment — I'll get back to you later.",
+      "alt": "I'm unavailable right now; I'll respond later.",
+      "tip": "be tied up＝被事情缠住脱不开身",
+      "trap": "别说 I can't walk away",
+      "tags": [
+        "婉拒",
+        "忙碌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_09",
+      "scene": "工作",
+      "zh": "我先跟你确认一下，别弄错了。",
+      "variants": [
+        "先确认一下",
+        "跟你核实",
+        "别弄错"
+      ],
+      "say": "Just to confirm before I go ahead…",
+      "alt": "May I confirm this with you before proceeding?",
+      "tip": "Just to confirm 是开口确认的万能起手式",
+      "trap": "别用 I confirm with you first",
+      "tags": [
+        "确认",
+        "谨慎"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_10",
+      "scene": "工作",
+      "zh": "这块不归我管，我帮你转给负责人。",
+      "variants": [
+        "不归我管",
+        "帮你转",
+        "找别人"
+      ],
+      "say": "That's not really my area, but I'll put you in touch with the right person.",
+      "alt": "That falls outside my remit; I'll refer you to the appropriate colleague.",
+      "tip": "put you in touch with＝帮你对接上",
+      "trap": "别说 not my tube",
+      "tags": [
+        "转接",
+        "边界"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_11",
+      "scene": "工作",
+      "zh": "时间有点紧，我们先抓重点。",
+      "variants": [
+        "时间紧",
+        "抓重点",
+        "先说重要的"
+      ],
+      "say": "We're short on time — let's focus on the essentials.",
+      "alt": "Given the time constraint, let's prioritise the key points.",
+      "tip": "short on time＝时间不够，比 time is tight 更口语",
+      "trap": "别说 catch the key point，那是「听懂重点」",
+      "tags": [
+        "会议",
+        "取舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_12",
+      "scene": "工作",
+      "zh": "我这边没问题，看你们方便。",
+      "variants": [
+        "我这边没问题",
+        "看你们方便"
+      ],
+      "say": "Works for me — whatever suits you.",
+      "alt": "That's fine on my end; please choose whatever is convenient.",
+      "tip": "Works for me 是「我这边 OK」的高频句",
+      "trap": "别用 I have no problem，像在说「我没遇到麻烦」",
+      "tags": [
+        "同意",
+        "配合"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "work_13",
+      "scene": "工作",
+      "zh": "这个我再跟同事核一下。",
+      "variants": [
+        "再核一下",
+        "跟同事确认",
+        "我核实一下"
+      ],
+      "say": "Let me double-check with my colleague.",
+      "alt": "I'll verify that with a colleague before confirming.",
+      "tip": "double-check＝再确认一次",
+      "trap": "别用 check again and again",
+      "tags": [
+        "谨慎",
+        "核实"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_01",
+      "scene": "旅行",
+      "zh": "请问地铁站在哪儿？",
+      "variants": [
+        "地铁站在哪",
+        "怎么去地铁",
+        "最近的地铁"
+      ],
+      "say": "Excuse me, where's the nearest subway station?",
+      "alt": "Could you tell me where the nearest metro station is?",
+      "tip": "加 nearest 对方更容易回答",
+      "trap": "别只说 Where is subway，缺冠词",
+      "tags": [
+        "问路",
+        "交通"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_02",
+      "scene": "旅行",
+      "zh": "我要办理入住，订单在手机上。",
+      "variants": [
+        "办理入住",
+        "check in",
+        "我有订单"
+      ],
+      "say": "I'd like to check in — I have the booking on my phone.",
+      "alt": "I'd like to check in; here is my reservation.",
+      "tip": "check in 入住，check out 退房",
+      "trap": "别说 I want to live in",
+      "tags": [
+        "酒店",
+        "入住"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_03",
+      "scene": "旅行",
+      "zh": "这个能刷信用卡吗？",
+      "variants": [
+        "能刷卡吗",
+        "收信用卡吗",
+        "可以刷卡不"
+      ],
+      "say": "Do you take credit cards?",
+      "alt": "Do you accept credit card payment?",
+      "tip": "take / accept 都行，Do you take 更口语",
+      "trap": "别说 Can I brush a card",
+      "tags": [
+        "付款",
+        "购物"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_04",
+      "scene": "旅行",
+      "zh": "能不能给我靠窗的座位？",
+      "variants": [
+        "靠窗的座位",
+        "要窗边",
+        "坐窗户旁边"
+      ],
+      "say": "Could I have a window seat, please?",
+      "alt": "Would a window seat be available?",
+      "tip": "Could I have… 是点座位、点餐的通用句式",
+      "trap": "别说 I want to sit near the window",
+      "tags": [
+        "点选",
+        "座位"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_05",
+      "scene": "旅行",
+      "zh": "我好像迷路了，能帮我看一下吗？",
+      "variants": [
+        "我迷路了",
+        "找不到路",
+        "帮我看一下地图"
+      ],
+      "say": "I think I'm lost — could you help me out?",
+      "alt": "I seem to have lost my way; could you assist me?",
+      "tip": "help me out 比 help me 更自然",
+      "trap": "别用 I lost my road",
+      "tags": [
+        "求助",
+        "问路"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_06",
+      "scene": "旅行",
+      "zh": "我们赶时间，能快一点吗？",
+      "variants": [
+        "赶时间",
+        "能快点吗",
+        "来不及了"
+      ],
+      "say": "We're in a bit of a hurry — could we speed things up?",
+      "alt": "We're rather pressed for time; is it possible to expedite?",
+      "tip": "in a hurry＝赶时间",
+      "trap": "别直译 we catch time",
+      "tags": [
+        "催促",
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_07",
+      "scene": "旅行",
+      "zh": "这个景点几点关门？",
+      "variants": [
+        "几点关门",
+        "什么时候关门",
+        "开放到几点"
+      ],
+      "say": "What time does this place close?",
+      "alt": "Could you tell me the closing time?",
+      "tip": "场所关门用 close，不用 shut",
+      "trap": "别用 When does it close the door",
+      "tags": [
+        "景点",
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_08",
+      "scene": "旅行",
+      "zh": "我不太能吃辣，可以少放点吗？",
+      "variants": [
+        "不能吃辣",
+        "少放点辣",
+        "别放辣"
+      ],
+      "say": "I can't handle much spice — could you go easy on it?",
+      "alt": "I have a low tolerance for spicy food; could it be prepared mild?",
+      "tip": "go easy on＝少放点，点餐超实用",
+      "trap": "别说 I can't eat hot，hot 会被理解成「烫」",
+      "tags": [
+        "点餐",
+        "忌口"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_09",
+      "scene": "旅行",
+      "zh": "麻烦帮我拍张照，谢谢。",
+      "variants": [
+        "帮我拍张照",
+        "合个影",
+        "拍一下"
+      ],
+      "say": "Could you take a photo of us, please?",
+      "alt": "Would you mind taking a picture for us?",
+      "tip": "take a photo of us＝拍我们",
+      "trap": "别说 help me shoot a picture",
+      "tags": [
+        "求助",
+        "拍照"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_10",
+      "scene": "旅行",
+      "zh": "行李可以寄存在这儿吗？",
+      "variants": [
+        "寄存行李",
+        "行李能放这吗",
+        "存一下包"
+      ],
+      "say": "Can I leave my luggage here for a while?",
+      "alt": "Is luggage storage available here?",
+      "tip": "leave … here＝寄放；storage 是名词说法",
+      "trap": "别用 deposit my luggage",
+      "tags": [
+        "酒店",
+        "行李"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_11",
+      "scene": "旅行",
+      "zh": "这个多少钱，含税吗？",
+      "variants": [
+        "多少钱",
+        "含税吗",
+        "含不含税"
+      ],
+      "say": "How much is this, and is tax included?",
+      "alt": "What's the total including tax?",
+      "tip": "tax included＝含税",
+      "trap": "别说 including money",
+      "tags": [
+        "购物",
+        "价格"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "trip_12",
+      "scene": "旅行",
+      "zh": "我们改天再约吧。",
+      "variants": [
+        "改天再约",
+        "下次吧",
+        "今天不行"
+      ],
+      "say": "Let's take a rain check.",
+      "alt": "Let's arrange it for another time.",
+      "tip": "rain check＝这次先欠着、下次补，很地道",
+      "trap": "别直译 change a day to meet",
+      "tags": [
+        "邀约",
+        "婉拒"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_01",
+      "scene": "学习",
+      "zh": "这个词我老是记不住。",
+      "variants": [
+        "记不住",
+        "背不下来",
+        "老是忘"
+      ],
+      "say": "I just can't get this word to stick.",
+      "alt": "I struggle to retain this vocabulary item.",
+      "tip": "stick＝记牢，口语感很强",
+      "trap": "别说 I can't remember it in my head",
+      "tags": [
+        "词汇",
+        "困扰"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_02",
+      "scene": "学习",
+      "zh": "我没听清，能再说一遍吗？",
+      "variants": [
+        "没听清",
+        "再说一遍",
+        "重复一下"
+      ],
+      "say": "Sorry, I didn't catch that — could you say it again?",
+      "alt": "I beg your pardon; could you repeat that?",
+      "tip": "didn't catch that 比 I didn't hear 更自然",
+      "trap": "别用 I didn't listen clearly",
+      "tags": [
+        "课堂",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_03",
+      "scene": "学习",
+      "zh": "这句我用得对吗？",
+      "variants": [
+        "这么说对吗",
+        "用得对吗",
+        "这样说可以吗"
+      ],
+      "say": "Does that sound right?",
+      "alt": "Is that usage correct?",
+      "tip": "sound right＝听着地道，问母语者最好用",
+      "trap": "别说 Is this sentence right?，太像考试题",
+      "tags": [
+        "求证",
+        "表达"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_04",
+      "scene": "学习",
+      "zh": "你刚才那个说法，我能不能也这么说？",
+      "variants": [
+        "我也能这么说吗",
+        "这个说法能用吗",
+        "可以照搬吗"
+      ],
+      "say": "Can I use that expression myself?",
+      "alt": "Would it be appropriate for me to use that phrasing?",
+      "tip": "expression＝说法，比 sentence 准",
+      "trap": "别用 Can I say your words",
+      "tags": [
+        "模仿",
+        "求证"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_05",
+      "scene": "学习",
+      "zh": "我大概听懂了，但说不出来。",
+      "variants": [
+        "听懂了说不出",
+        "懂意思不会说",
+        "能听不能说"
+      ],
+      "say": "I get the gist, but I can't put it into words.",
+      "alt": "I understand the general meaning but struggle to articulate it.",
+      "tip": "get the gist＝懂大意；put into words＝说出来",
+      "trap": "别用 I understand but can't speak",
+      "tags": [
+        "瓶颈",
+        "表达"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_06",
+      "scene": "学习",
+      "zh": "能不能说慢一点？",
+      "variants": [
+        "说慢点",
+        "慢一点",
+        "讲慢些"
+      ],
+      "say": "Could you slow down a little?",
+      "alt": "Would you mind speaking a bit more slowly?",
+      "tip": "slow down 一个词组就够",
+      "trap": "别说 Speak slowly please，能懂但生硬",
+      "tags": [
+        "请求",
+        "语速"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_07",
+      "scene": "学习",
+      "zh": "这两个词有什么区别？",
+      "variants": [
+        "有什么区别",
+        "两个词差别",
+        "怎么区分"
+      ],
+      "say": "What's the difference between these two?",
+      "alt": "Could you explain the distinction between these two terms?",
+      "tip": "difference between A and B，介词是 between",
+      "trap": "别用 what's the different",
+      "tags": [
+        "辨析",
+        "词汇"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_08",
+      "scene": "学习",
+      "zh": "我练了很久还是不自然。",
+      "variants": [
+        "练了很久",
+        "还是不自然",
+        "听着别扭"
+      ],
+      "say": "I've been practising, but it still doesn't sound natural.",
+      "alt": "Despite considerable practice, my delivery still sounds unnatural.",
+      "tip": "sound natural＝听着自然，练口语的核心目标",
+      "trap": "别用 I'm not a natural person",
+      "tags": [
+        "瓶颈",
+        "自评"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_09",
+      "scene": "学习",
+      "zh": "帮我纠正一下发音。",
+      "variants": [
+        "纠正发音",
+        "听听我读得对吗",
+        "纠音"
+      ],
+      "say": "Could you correct my pronunciation?",
+      "alt": "I'd appreciate some feedback on my pronunciation.",
+      "tip": "correct my … 直接好用；feedback 更客气",
+      "trap": "别说 fix my voice",
+      "tags": [
+        "发音",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "study_10",
+      "scene": "学习",
+      "zh": "今天就到这儿吧，我回去再复习。",
+      "variants": [
+        "今天到这",
+        "先这样吧",
+        "回去复习"
+      ],
+      "say": "Let's call it a day — I'll go over it again later.",
+      "alt": "Let's finish here; I'll review the material afterwards.",
+      "tip": "call it a day＝收工；go over＝复习",
+      "trap": "别直译 today arrive here",
+      "tags": [
+        "收尾",
+        "复习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_01",
+      "scene": "校园",
+      "zh": "老师，我想上厕所。",
+      "variants": [
+        "老师我要上厕所",
+        "我想去洗手间",
+        "我想去厕所"
+      ],
+      "say": "Excuse me, may I go to the restroom?",
+      "alt": "Excuse me, could I be excused to use the restroom?",
+      "tip": "向老师请求用 may I；restroom 比 toilet 得体",
+      "trap": "别说 I want to go to WC",
+      "tags": [
+        "课堂",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_02",
+      "scene": "校园",
+      "zh": "我可以借你的橡皮吗？",
+      "variants": [
+        "借我块橡皮",
+        "能借我橡皮吗"
+      ],
+      "say": "Can I borrow your eraser?",
+      "alt": "May I borrow your eraser for a moment?",
+      "tip": "borrow 是借进来，借给别人用 lend",
+      "trap": "别说 Can you borrow me your eraser",
+      "tags": [
+        "同学",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_03",
+      "scene": "校园",
+      "zh": "这道题我不会做。",
+      "variants": [
+        "这题我不会",
+        "我不会做这道题"
+      ],
+      "say": "I don't know how to do this one.",
+      "alt": "I'm not sure how to solve this problem.",
+      "tip": "this one 指题最自然，problem 多指数学题",
+      "trap": "别说 I can't do this question",
+      "tags": [
+        "课堂",
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_04",
+      "scene": "校园",
+      "zh": "老师，这个字怎么写？",
+      "variants": [
+        "这个字怎么写",
+        "我不会写这个字"
+      ],
+      "say": "How do you spell this word?",
+      "alt": "Could you show me how to write this character?",
+      "tip": "问拼写用 How do you spell...?",
+      "trap": "别说 How to spell this word",
+      "tags": [
+        "课堂",
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_05",
+      "scene": "校园",
+      "zh": "这个字怎么读？",
+      "variants": [
+        "这个字念什么",
+        "这个单词怎么读"
+      ],
+      "say": "How do you say this word?",
+      "alt": "How is this word pronounced?",
+      "tip": "问读音用 How do you say...? 或 pronounced",
+      "trap": "别说 How to read this word",
+      "tags": [
+        "课堂",
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_06",
+      "scene": "校园",
+      "zh": "我忘带作业本了。",
+      "variants": [
+        "我忘带作业了",
+        "作业本忘带了"
+      ],
+      "say": "I forgot to bring my homework.",
+      "alt": "I left my homework at home.",
+      "tip": "forget to do 是忘了做；left at home 更具体",
+      "trap": "别说 I forgot my homework at home 两个说法混用",
+      "tags": [
+        "课堂",
+        "疏忽"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_07",
+      "scene": "校园",
+      "zh": "我们一起打扫教室吧。",
+      "variants": [
+        "一起打扫教室",
+        "我们扫除吧"
+      ],
+      "say": "Let's clean the classroom together.",
+      "alt": "Shall we tidy up the classroom together?",
+      "tip": "Let's + 动词原形，最自然的提议",
+      "trap": "别说 Let's to clean",
+      "tags": [
+        "值日",
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_08",
+      "scene": "校园",
+      "zh": "明天要考试。",
+      "variants": [
+        "明天有考试",
+        "明天考试"
+      ],
+      "say": "We have a test tomorrow.",
+      "alt": "There will be an exam tomorrow.",
+      "tip": "学生说「有考试」用 have a test",
+      "trap": "别说 Tomorrow will have a test",
+      "tags": [
+        "课堂",
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_09",
+      "scene": "校园",
+      "zh": "我能回答这个问题。",
+      "variants": [
+        "我会这道题",
+        "让我来回答"
+      ],
+      "say": "I can answer this question.",
+      "alt": "I'd like to answer this question.",
+      "tip": "课堂上主动回答用 I'd like to answer 更礼貌",
+      "trap": "别说 I can answer this problem",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_10",
+      "scene": "校园",
+      "zh": "你看我画的画。",
+      "variants": [
+        "看我画的",
+        "这是我画的画"
+      ],
+      "say": "Look at the picture I drew.",
+      "alt": "Have a look at my drawing.",
+      "tip": "自己画的用 I drew，picture/drawing 都可",
+      "trap": "别说 Look my draw picture",
+      "tags": [
+        "同学",
+        "展示"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_11",
+      "scene": "校园",
+      "zh": "我肚子疼。",
+      "variants": [
+        "肚子好疼",
+        "我肚子不舒服"
+      ],
+      "say": "My stomach hurts.",
+      "alt": "I have a stomachache.",
+      "tip": "身体部位 + hurts 最直接，-ache 指持续疼",
+      "trap": "别说 My stomach is pain",
+      "tags": [
+        "身体",
+        "请假"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_12",
+      "scene": "校园",
+      "zh": "今天有体育课吗？",
+      "variants": [
+        "今天上体育课吗",
+        "有体育课吗"
+      ],
+      "say": "Do we have PE today?",
+      "alt": "Is there a PE class today?",
+      "tip": "PE 是体育课固定说法，读 /ˌpiː ˈiː/",
+      "trap": "别说 Do we have sport class today",
+      "tags": [
+        "课堂",
+        "课程"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_13",
+      "scene": "校园",
+      "zh": "我们一起跳绳吧。",
+      "variants": [
+        "我们去跳绳",
+        "一起跳绳吧"
+      ],
+      "say": "Let's jump rope together.",
+      "alt": "Shall we skip rope together?",
+      "tip": "美式 jump rope，英式 skip rope",
+      "trap": "别说 Let's jump the rope",
+      "tags": [
+        "课间",
+        "玩耍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_14",
+      "scene": "校园",
+      "zh": "老师好！",
+      "variants": [
+        "老师早上好",
+        "老师您好"
+      ],
+      "say": "Hello, Ms. Li!",
+      "alt": "Good morning, Ms. Li!",
+      "tip": "英语不直接叫 teacher，用 Mr./Ms. + 姓氏",
+      "trap": "别说 Hello, teacher",
+      "tags": [
+        "问候",
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_15",
+      "scene": "校园",
+      "zh": "同学们，请安静。",
+      "variants": [
+        "大家安静",
+        "请安静一下"
+      ],
+      "say": "Everyone, please be quiet.",
+      "alt": "Class, could we have your attention, please?",
+      "tip": "Everyone / Class 开头最自然",
+      "trap": "别说 Please be silence",
+      "tags": [
+        "课堂",
+        "纪律"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_16",
+      "scene": "校园",
+      "zh": "请举手。",
+      "variants": [
+        "举起手来",
+        "想回答的举手"
+      ],
+      "say": "Raise your hand, please.",
+      "alt": "Please put your hand up.",
+      "tip": "raise your hand 是课堂固定说法",
+      "trap": "别说 Put up your hand",
+      "tags": [
+        "课堂",
+        "纪律"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_17",
+      "scene": "校园",
+      "zh": "打开课本第十页。",
+      "variants": [
+        "翻到第十页",
+        "把书翻到第十页"
+      ],
+      "say": "Open your books to page ten.",
+      "alt": "Please turn to page ten in your textbook.",
+      "tip": "open to page... 介词用 to",
+      "trap": "别说 Open your book page ten",
+      "tags": [
+        "课堂",
+        "指令"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_18",
+      "scene": "校园",
+      "zh": "我做完作业了。",
+      "variants": [
+        "作业写完了",
+        "我写完作业了"
+      ],
+      "say": "I've finished my homework.",
+      "alt": "I'm done with my homework.",
+      "tip": "be done with 最口语",
+      "trap": "别说 I finished to do my homework",
+      "tags": [
+        "学习",
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_19",
+      "scene": "校园",
+      "zh": "我可以加入你们吗？",
+      "variants": [
+        "我能和你们一起玩吗",
+        "加我一个"
+      ],
+      "say": "Can I join you?",
+      "alt": "May I join in?",
+      "tip": "join you 后面不加 with；join in 指加入活动",
+      "trap": "别说 Can I join with you",
+      "tags": [
+        "同学",
+        "玩耍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_20",
+      "scene": "校园",
+      "zh": "别推我！",
+      "variants": [
+        "不要推我",
+        "别挤我"
+      ],
+      "say": "Stop pushing me!",
+      "alt": "Please don't push me.",
+      "tip": "stop + doing 表示停止正在做的事",
+      "trap": "别说 Stop to push me",
+      "tags": [
+        "课间",
+        "冲突"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_21",
+      "scene": "校园",
+      "zh": "对不起，我不是故意的。",
+      "variants": [
+        "我不是故意的",
+        "不好意思，我没注意"
+      ],
+      "say": "Sorry, I didn't mean to.",
+      "alt": "I'm sorry, it was an accident.",
+      "tip": "I didn't mean to 后面可省略动词，最地道",
+      "trap": "别说 I'm not intentional",
+      "tags": [
+        "道歉"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_22",
+      "scene": "校园",
+      "zh": "没关系。",
+      "variants": [
+        "没事",
+        "不要紧"
+      ],
+      "say": "That's okay.",
+      "alt": "No worries.",
+      "tip": "That's all right / No worries 都很自然",
+      "trap": "别说 It's no relation",
+      "tags": [
+        "道歉",
+        "回应"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_23",
+      "scene": "校园",
+      "zh": "你能帮我一下吗？",
+      "variants": [
+        "帮我一下",
+        "能帮我个忙吗"
+      ],
+      "say": "Can you give me a hand?",
+      "alt": "Could you help me with this?",
+      "tip": "give me a hand＝搭把手",
+      "trap": "别说 Can you help me to do a hand",
+      "tags": [
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_24",
+      "scene": "校园",
+      "zh": "我长大了想当医生。",
+      "variants": [
+        "我长大要当医生",
+        "我的理想是当医生"
+      ],
+      "say": "I want to be a doctor when I grow up.",
+      "alt": "I'd like to become a doctor someday.",
+      "tip": "want to be + 职业；grow up 是长大",
+      "trap": "别说 I want to be doctor when I grow",
+      "tags": [
+        "表达",
+        "理想"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_25",
+      "scene": "校园",
+      "zh": "我最喜欢的颜色是蓝色。",
+      "variants": [
+        "我喜欢蓝色",
+        "蓝色是我最喜欢的颜色"
+      ],
+      "say": "My favorite color is blue.",
+      "alt": "Blue is my favorite color.",
+      "tip": "favorite 前用物主代词 my",
+      "trap": "别说 I most like color is blue",
+      "tags": [
+        "表达",
+        "喜好"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_26",
+      "scene": "校园",
+      "zh": "今天天气真好。",
+      "variants": [
+        "天气真好",
+        "今天天气不错"
+      ],
+      "say": "It's really nice out today.",
+      "alt": "The weather is lovely today.",
+      "tip": "nice out 指户外天气好，很口语",
+      "trap": "别说 Today weather is very good",
+      "tags": [
+        "日常",
+        "天气"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_27",
+      "scene": "校园",
+      "zh": "我们排队吧。",
+      "variants": [
+        "排好队",
+        "大家排队"
+      ],
+      "say": "Let's line up.",
+      "alt": "Please form a line.",
+      "tip": "line up 是排队集合的固定说法",
+      "trap": "别说 Let's line",
+      "tags": [
+        "课堂",
+        "纪律"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_28",
+      "scene": "校园",
+      "zh": "轮到你值日了。",
+      "variants": [
+        "今天你值日",
+        "该你打扫了"
+      ],
+      "say": "It's your turn to clean up.",
+      "alt": "You're on duty today.",
+      "tip": "It's your turn to... 轮到你了；on duty 值日",
+      "trap": "别说 It's your turn to duty",
+      "tags": [
+        "值日"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_29",
+      "scene": "校园",
+      "zh": "我的铅笔断了。",
+      "variants": [
+        "铅笔断了",
+        "我的铅笔尖断了"
+      ],
+      "say": "My pencil broke.",
+      "alt": "My pencil tip snapped.",
+      "tip": "断的是笔尖就说 tip broke，snapped 更形象",
+      "trap": "别说 My pencil is break",
+      "tags": [
+        "文具"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_30",
+      "scene": "校园",
+      "zh": "请把窗户关上。",
+      "variants": [
+        "关上窗户",
+        "把窗关一下"
+      ],
+      "say": "Please close the window.",
+      "alt": "Could you shut the window, please?",
+      "tip": "close / shut 都可以，加 please 更礼貌",
+      "trap": "别说 Please close the window please 重复",
+      "tags": [
+        "课堂",
+        "指令"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_31",
+      "scene": "校园",
+      "zh": "下课了，我们去操场吧。",
+      "variants": [
+        "下课啦，去操场吧",
+        "下课了去操场"
+      ],
+      "say": "Class is over. Let's go to the playground.",
+      "alt": "The bell has rung. Shall we head to the playground?",
+      "tip": "Class is over 最常用；playground 是操场",
+      "trap": "别说 Class is finish",
+      "tags": [
+        "课间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_32",
+      "scene": "校园",
+      "zh": "我今年八岁。",
+      "variants": [
+        "我八岁了",
+        "我今年八岁啦"
+      ],
+      "say": "I'm eight years old.",
+      "alt": "I'm eight.",
+      "tip": "口语常省略 years old",
+      "trap": "别说 I have eight years",
+      "tags": [
+        "自我介绍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_33",
+      "scene": "校园",
+      "zh": "这是我的好朋友小明。",
+      "variants": [
+        "这是我好朋友",
+        "这是我同学小明"
+      ],
+      "say": "This is my best friend, Xiaoming.",
+      "alt": "Meet my good friend Xiaoming.",
+      "tip": "介绍人用 This is...；good friend 比 best friend 语气轻",
+      "trap": "别说 This is my good friend Xiaoming's name",
+      "tags": [
+        "自我介绍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_34",
+      "scene": "校园",
+      "zh": "我会游泳。",
+      "variants": [
+        "我会游",
+        "我能游泳"
+      ],
+      "say": "I can swim.",
+      "alt": "I know how to swim.",
+      "tip": "can 表能力，know how to 强调学会的技能",
+      "trap": "别说 I can swimming",
+      "tags": [
+        "能力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_35",
+      "scene": "校园",
+      "zh": "这个用英语怎么说？",
+      "variants": [
+        "英语怎么说",
+        "这个英语怎么讲"
+      ],
+      "say": "How do you say this in English?",
+      "alt": "What's the English for this?",
+      "tip": "How do you say ... in English? 是固定问法",
+      "trap": "别说 How to say this in English",
+      "tags": [
+        "学习",
+        "提问"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_16",
+      "scene": "日常",
+      "zh": "起床了，要迟到了。",
+      "variants": [
+        "起床啦要迟到了",
+        "快起床要迟到了"
+      ],
+      "say": "Time to get up, or we'll be late.",
+      "alt": "Get up, honey. You're going to be late.",
+      "tip": "Time to + 动词，表示该做某事了",
+      "trap": "别说 It's time to getting up",
+      "tags": [
+        "家庭",
+        "作息"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_17",
+      "scene": "日常",
+      "zh": "该睡觉了。",
+      "variants": [
+        "该睡了",
+        "去睡觉吧"
+      ],
+      "say": "It's time for bed.",
+      "alt": "Time to go to sleep.",
+      "tip": "It's time for + 名词 / to + 动词",
+      "trap": "别说 It's time to bed",
+      "tags": [
+        "家庭",
+        "作息"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_18",
+      "scene": "日常",
+      "zh": "我饿了。",
+      "variants": [
+        "肚子饿了",
+        "我好饿"
+      ],
+      "say": "I'm hungry.",
+      "alt": "I'm starving.",
+      "tip": "直接说状态；starving 程度更强",
+      "trap": "别说 I have hunger",
+      "tags": [
+        "家庭",
+        "饮食"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_19",
+      "scene": "日常",
+      "zh": "我渴了，想喝水。",
+      "variants": [
+        "我想喝水",
+        "渴了要喝水"
+      ],
+      "say": "I'm thirsty. Can I have some water?",
+      "alt": "I'd like some water, please.",
+      "tip": "have some water 比 drink water 更自然",
+      "trap": "别说 I want to drink a water",
+      "tags": [
+        "家庭",
+        "饮食"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_20",
+      "scene": "日常",
+      "zh": "饭好了，快来吃。",
+      "variants": [
+        "可以吃饭了",
+        "开饭了"
+      ],
+      "say": "Dinner's ready. Come and eat.",
+      "alt": "The food is ready. Please come to the table.",
+      "tip": "ready 表示已经做好了",
+      "trap": "别说 The rice is done",
+      "tags": [
+        "家庭",
+        "饮食"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_21",
+      "scene": "日常",
+      "zh": "我在写作业，别打扰我。",
+      "variants": [
+        "别打扰我写作业",
+        "我写作业呢"
+      ],
+      "say": "I'm doing my homework. Don't bother me.",
+      "alt": "I'm working on my homework. Please don't disturb me.",
+      "tip": "do homework / work on 都可以，bother 更口语",
+      "trap": "别说 I'm writing my homework",
+      "tags": [
+        "家庭",
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_22",
+      "scene": "日常",
+      "zh": "妈妈，我回来了。",
+      "variants": [
+        "我回来了",
+        "妈我到家了"
+      ],
+      "say": "Mom, I'm home!",
+      "alt": "Mom, I'm back.",
+      "tip": "进门喊 I'm home 是固定说法",
+      "trap": "别说 Mom, I came back",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_23",
+      "scene": "日常",
+      "zh": "我出门了，再见。",
+      "variants": [
+        "我走了再见",
+        "我出门啦"
+      ],
+      "say": "I'm heading out. Bye!",
+      "alt": "I'm off now. See you later.",
+      "tip": "I'm off / heading out 都表示要出门",
+      "trap": "别说 I go out now",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_24",
+      "scene": "日常",
+      "zh": "路上小心。",
+      "variants": [
+        "路上注意安全",
+        "小心点"
+      ],
+      "say": "Take care on your way.",
+      "alt": "Be careful on the road.",
+      "tip": "Take care 通用；on your way 指路上",
+      "trap": "别说 Be careful on the way to go",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_25",
+      "scene": "日常",
+      "zh": "帮我开一下灯。",
+      "variants": [
+        "开下灯",
+        "把灯打开"
+      ],
+      "say": "Can you turn on the light?",
+      "alt": "Could you switch the light on?",
+      "tip": "turn on / off 是开、关电器",
+      "trap": "别说 open the light",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_26",
+      "scene": "日常",
+      "zh": "电视声音小一点。",
+      "variants": [
+        "把电视声音调小",
+        "声音太大了"
+      ],
+      "say": "Could you turn the TV down?",
+      "alt": "Please lower the volume.",
+      "tip": "turn down 表示调小",
+      "trap": "别说 Make the TV small sound",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_27",
+      "scene": "日常",
+      "zh": "我们出去散步吧。",
+      "variants": [
+        "出去走走",
+        "去散散步吧"
+      ],
+      "say": "Let's go for a walk.",
+      "alt": "Shall we take a walk outside?",
+      "tip": "go for a walk 固定搭配",
+      "trap": "别说 Let's go to walk",
+      "tags": [
+        "家庭",
+        "户外"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_28",
+      "scene": "日常",
+      "zh": "这个周末我们去公园吧。",
+      "variants": [
+        "周末去公园吧",
+        "周末去公园怎么样"
+      ],
+      "say": "Let's go to the park this weekend.",
+      "alt": "How about the park this weekend?",
+      "tip": "this weekend 前面不加 on",
+      "trap": "别说 in this weekend",
+      "tags": [
+        "家庭",
+        "计划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_29",
+      "scene": "日常",
+      "zh": "我累了，想休息一下。",
+      "variants": [
+        "我累了",
+        "想歇一会儿"
+      ],
+      "say": "I'm tired. I need a break.",
+      "alt": "I'm worn out. Let me rest for a bit.",
+      "tip": "need a break 是固定说法",
+      "trap": "别说 I want to have a rest myself",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_30",
+      "scene": "日常",
+      "zh": "我不舒服，想请一天假。",
+      "variants": [
+        "我不舒服要请假",
+        "我想请假一天"
+      ],
+      "say": "I don't feel well. I'd like to take a day off.",
+      "alt": "I'm not feeling well. May I have a day off?",
+      "tip": "take a day off 请假一天",
+      "trap": "别说 I want to ask for a holiday",
+      "tags": [
+        "健康",
+        "请假"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_31",
+      "scene": "日常",
+      "zh": "别玩手机了，快写作业。",
+      "variants": [
+        "不要玩手机",
+        "别玩手机了"
+      ],
+      "say": "Stop playing on your phone and do your homework.",
+      "alt": "Put your phone away and get your homework done.",
+      "tip": "stop + doing；put away 是收起来",
+      "trap": "别说 Don't play phone",
+      "tags": [
+        "家庭",
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_32",
+      "scene": "日常",
+      "zh": "记得带伞，今天可能下雨。",
+      "variants": [
+        "别忘了带伞",
+        "今天可能下雨要带伞"
+      ],
+      "say": "Remember to take an umbrella. It might rain today.",
+      "alt": "Don't forget your umbrella; it may rain.",
+      "tip": "remember to do 是记得要做",
+      "trap": "别说 Remember taking umbrella",
+      "tags": [
+        "家庭",
+        "天气"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_33",
+      "scene": "日常",
+      "zh": "我找不到我的鞋了。",
+      "variants": [
+        "鞋子找不到了",
+        "我的鞋呢"
+      ],
+      "say": "I can't find my shoes.",
+      "alt": "I can't seem to find my shoes anywhere.",
+      "tip": "can't find 表示找不到",
+      "trap": "别说 I can't look for my shoes",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_34",
+      "scene": "日常",
+      "zh": "你能帮我收拾一下房间吗？",
+      "variants": [
+        "帮我收拾房间",
+        "帮我整理下房间"
+      ],
+      "say": "Can you help me tidy up my room?",
+      "alt": "Could you help me clean up my room?",
+      "tip": "tidy up / clean up 都可以",
+      "trap": "别说 help me to clean the room up please",
+      "tags": [
+        "家庭",
+        "家务"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_35",
+      "scene": "日常",
+      "zh": "我把杯子打碎了。",
+      "variants": [
+        "杯子碎了",
+        "我不小心打碎杯子"
+      ],
+      "say": "I broke the cup.",
+      "alt": "I accidentally broke the glass.",
+      "tip": "过去式 broke；accidentally 表示不小心",
+      "trap": "别说 I breaked the cup",
+      "tags": [
+        "家庭",
+        "意外"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_36",
+      "scene": "日常",
+      "zh": "我把作业落在学校了。",
+      "variants": [
+        "作业落学校了",
+        "作业忘在学校"
+      ],
+      "say": "I left my homework at school.",
+      "alt": "I forgot my homework at school.",
+      "tip": "leave sth + 地点 表示落在某处",
+      "trap": "别说 I forgot my homework in school",
+      "tags": [
+        "学校",
+        "疏忽"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_37",
+      "scene": "日常",
+      "zh": "我可以看会儿电视吗？",
+      "variants": [
+        "能看电视吗",
+        "我看会儿电视行吗"
+      ],
+      "say": "Can I watch TV for a while?",
+      "alt": "May I watch some TV?",
+      "tip": "for a while 表示一会儿",
+      "trap": "别说 Can I watch TV a moment",
+      "tags": [
+        "家庭",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_38",
+      "scene": "日常",
+      "zh": "再玩五分钟，好吗？",
+      "variants": [
+        "再玩五分钟",
+        "让我再玩五分钟"
+      ],
+      "say": "Just five more minutes, okay?",
+      "alt": "Can I have five more minutes?",
+      "tip": "five more minutes 是固定说法",
+      "trap": "别说 Play five minutes more",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_39",
+      "scene": "日常",
+      "zh": "谢谢你帮我。",
+      "variants": [
+        "谢谢你的帮助",
+        "谢谢帮忙"
+      ],
+      "say": "Thanks for your help.",
+      "alt": "Thank you for helping me.",
+      "tip": "thanks for + 名词或动名词",
+      "trap": "别说 Thanks you for help me",
+      "tags": [
+        "礼貌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_40",
+      "scene": "日常",
+      "zh": "你先请。",
+      "variants": [
+        "您先请",
+        "你先走"
+      ],
+      "say": "After you.",
+      "alt": "Please, go ahead.",
+      "tip": "After you 就是「你先请」",
+      "trap": "别说 You first please go",
+      "tags": [
+        "礼貌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_41",
+      "scene": "日常",
+      "zh": "打扰一下，请问现在几点？",
+      "variants": [
+        "请问几点了",
+        "现在几点啊"
+      ],
+      "say": "Excuse me, what time is it?",
+      "alt": "Excuse me, could you tell me the time?",
+      "tip": "问时间用 What time is it?",
+      "trap": "别说 What time is now",
+      "tags": [
+        "礼貌",
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_42",
+      "scene": "日常",
+      "zh": "我今天值日，要晚点回家。",
+      "variants": [
+        "我值日晚点回",
+        "今天我值日"
+      ],
+      "say": "I'm on duty today, so I'll be home late.",
+      "alt": "I have cleaning duty today, so I'll be back late.",
+      "tip": "on duty 表示值日、值班",
+      "trap": "别说 I'm on duty to clean",
+      "tags": [
+        "学校",
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_43",
+      "scene": "日常",
+      "zh": "我们班有四十个学生。",
+      "variants": [
+        "我们班四十人",
+        "班里有四十个学生"
+      ],
+      "say": "There are forty students in my class.",
+      "alt": "My class has forty students.",
+      "tip": "There be 句型表示存在",
+      "trap": "别说 My class have forty students",
+      "tags": [
+        "学校",
+        "数量"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_44",
+      "scene": "日常",
+      "zh": "我家有三口人。",
+      "variants": [
+        "我家三个人",
+        "家里有三口人"
+      ],
+      "say": "There are three people in my family.",
+      "alt": "My family has three members.",
+      "tip": "people 本身是复数，不加 s",
+      "trap": "别说 My family have three peoples",
+      "tags": [
+        "家庭",
+        "数量"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_45",
+      "scene": "日常",
+      "zh": "我每天早上七点起床。",
+      "variants": [
+        "我七点起床",
+        "每天七点起床"
+      ],
+      "say": "I get up at seven every morning.",
+      "alt": "I get up at seven o'clock each morning.",
+      "tip": "具体时刻用 at",
+      "trap": "别说 I get up in seven",
+      "tags": [
+        "作息"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_46",
+      "scene": "日常",
+      "zh": "我坐公交车上学。",
+      "variants": [
+        "我坐公交上学",
+        "我乘公交车去学校"
+      ],
+      "say": "I go to school by bus.",
+      "alt": "I take the bus to school.",
+      "tip": "by + 交通工具，中间不加冠词",
+      "trap": "别说 I go to school by a bus",
+      "tags": [
+        "上学",
+        "出行"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_47",
+      "scene": "日常",
+      "zh": "我们放学后一起回家吧。",
+      "variants": [
+        "放学一起回家",
+        "放学后一起走"
+      ],
+      "say": "Let's go home together after school.",
+      "alt": "Shall we walk home together after school?",
+      "tip": "go home 中间不加 to",
+      "trap": "别说 Let's go to home",
+      "tags": [
+        "学校",
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_48",
+      "scene": "日常",
+      "zh": "我妈妈让我早点睡。",
+      "variants": [
+        "妈妈让我早睡",
+        "我妈叫我早点睡觉"
+      ],
+      "say": "My mom told me to go to bed early.",
+      "alt": "My mom asked me to get to bed early.",
+      "tip": "tell sb to do 表示让某人做某事",
+      "trap": "别说 My mom let me to sleep early",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "daily_49",
+      "scene": "日常",
+      "zh": "今天轮到我洗碗。",
+      "variants": [
+        "今天我洗碗",
+        "轮到我洗碗了"
+      ],
+      "say": "It's my turn to do the dishes.",
+      "alt": "I'm on dish duty today.",
+      "tip": "do the dishes 是洗碗",
+      "trap": "别说 wash the bowls",
+      "tags": [
+        "家务"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_01",
+      "scene": "课本句型",
+      "zh": "你好吗？",
+      "variants": [
+        "你怎么样",
+        "最近好吗"
+      ],
+      "say": "How are you?",
+      "alt": "How are you doing?",
+      "tip": "回答 I'm fine, thank you.",
+      "trap": "别说 How are you? I'm fine too 答非所问",
+      "tags": [
+        "问候"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_02",
+      "scene": "课本句型",
+      "zh": "我很好，谢谢。你呢？",
+      "variants": [
+        "我很好谢谢",
+        "我挺好的你呢"
+      ],
+      "say": "I'm fine, thank you. And you?",
+      "alt": "I'm doing well, thanks. How about you?",
+      "tip": "And you? 是反问对方",
+      "trap": "别说 I'm very good, thanks you",
+      "tags": [
+        "问候"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_03",
+      "scene": "课本句型",
+      "zh": "早上好！",
+      "variants": [
+        "早安",
+        "早上好啊"
+      ],
+      "say": "Good morning!",
+      "alt": "Morning!",
+      "tip": "上午用 morning，下午用 afternoon",
+      "trap": "别说 Good morning teacher（直接叫 teacher 不自然）",
+      "tags": [
+        "问候"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_04",
+      "scene": "课本句型",
+      "zh": "很高兴认识你。",
+      "variants": [
+        "认识你很高兴",
+        "见到你很高兴"
+      ],
+      "say": "Nice to meet you.",
+      "alt": "Pleased to meet you.",
+      "tip": "初次见面固定说法",
+      "trap": "别说 Nice to know you",
+      "tags": [
+        "问候"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_05",
+      "scene": "课本句型",
+      "zh": "你叫什么名字？",
+      "variants": [
+        "你叫什么",
+        "你的名字是什么"
+      ],
+      "say": "What's your name?",
+      "alt": "May I have your name?",
+      "tip": "What's 是 What is 的缩写",
+      "trap": "别说 What is you name",
+      "tags": [
+        "自我介绍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_06",
+      "scene": "课本句型",
+      "zh": "我叫李明。",
+      "variants": [
+        "我的名字是李明",
+        "我是李明"
+      ],
+      "say": "My name is Li Ming.",
+      "alt": "I'm Li Ming.",
+      "tip": "英文姓名顺序是名在前、姓在后，中文名照写",
+      "trap": "别说 My name called Li Ming",
+      "tags": [
+        "自我介绍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_07",
+      "scene": "课本句型",
+      "zh": "你几岁了？",
+      "variants": [
+        "你多大了",
+        "你几岁"
+      ],
+      "say": "How old are you?",
+      "alt": "What's your age?",
+      "tip": "问年龄的固定句型",
+      "trap": "别说 How many years are you",
+      "tags": [
+        "自我介绍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_08",
+      "scene": "课本句型",
+      "zh": "我上三年级。",
+      "variants": [
+        "我读三年级",
+        "我在三年级"
+      ],
+      "say": "I'm in the third grade.",
+      "alt": "I'm a third grader.",
+      "tip": "in + 年级；也可说 I'm in Grade Three",
+      "trap": "别说 I'm in grade three class",
+      "tags": [
+        "学校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_09",
+      "scene": "课本句型",
+      "zh": "你在哪个班？",
+      "variants": [
+        "你是哪个班的",
+        "你哪个班"
+      ],
+      "say": "Which class are you in?",
+      "alt": "What class are you in?",
+      "tip": "介词 in 不能省",
+      "trap": "别说 Which class do you in",
+      "tags": [
+        "学校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_10",
+      "scene": "课本句型",
+      "zh": "我在三年级二班。",
+      "variants": [
+        "我三年级二班",
+        "三二班的"
+      ],
+      "say": "I'm in Class Two, Grade Three.",
+      "alt": "I'm in the second class of Grade Three.",
+      "tip": "英文顺序是班在前、年级在后，首字母大写",
+      "trap": "别说 I'm in Grade Three Class Two",
+      "tags": [
+        "学校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_11",
+      "scene": "课本句型",
+      "zh": "这是我的书包。",
+      "variants": [
+        "这是我的包",
+        "这是我的双肩包"
+      ],
+      "say": "This is my schoolbag.",
+      "alt": "This is my backpack.",
+      "tip": "this is 指近处的东西",
+      "trap": "别说 This is my bag's school",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_12",
+      "scene": "课本句型",
+      "zh": "那是你的橡皮吗？",
+      "variants": [
+        "那是你橡皮吗",
+        "那块橡皮是你的吗"
+      ],
+      "say": "Is that your eraser?",
+      "alt": "Is that eraser yours?",
+      "tip": "一般疑问句把 is 提前，回答 Yes, it is.",
+      "trap": "别说 Is that your eraser? Yes, it's.",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_13",
+      "scene": "课本句型",
+      "zh": "是的，它是。",
+      "variants": [
+        "是的",
+        "对，是它"
+      ],
+      "say": "Yes, it is.",
+      "alt": "Yes, that's right.",
+      "tip": "简答时不能用缩写 it's 结尾",
+      "trap": "别说 Yes, it's.",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_14",
+      "scene": "课本句型",
+      "zh": "不，它不是。",
+      "variants": [
+        "不是的",
+        "不，不是它"
+      ],
+      "say": "No, it isn't.",
+      "alt": "No, it's not.",
+      "tip": "isn't 是 is not 的缩写",
+      "trap": "别说 No, it not",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_15",
+      "scene": "课本句型",
+      "zh": "这是什么？",
+      "variants": [
+        "这啥",
+        "这个是什么"
+      ],
+      "say": "What's this?",
+      "alt": "What is this?",
+      "tip": "近处用 this，远处用 that",
+      "trap": "别说 What is this thing called name",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_16",
+      "scene": "课本句型",
+      "zh": "它是什么颜色的？",
+      "variants": [
+        "什么颜色",
+        "它是啥颜色"
+      ],
+      "say": "What color is it?",
+      "alt": "Which color is it?",
+      "tip": "What color 中间不加 the",
+      "trap": "别说 What's color is it",
+      "tags": [
+        "颜色"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_17",
+      "scene": "课本句型",
+      "zh": "它是红色的。",
+      "variants": [
+        "是红色",
+        "红颜色的"
+      ],
+      "say": "It's red.",
+      "alt": "It is red.",
+      "tip": "颜色作表语不加冠词",
+      "trap": "别说 It's a red",
+      "tags": [
+        "颜色"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_18",
+      "scene": "课本句型",
+      "zh": "你有铅笔吗？",
+      "variants": [
+        "有没有铅笔",
+        "带铅笔了吗"
+      ],
+      "say": "Do you have a pencil?",
+      "alt": "Have you got a pencil?",
+      "tip": "Do you have / Have you got 都可以",
+      "trap": "别说 Do you have pencil",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_19",
+      "scene": "课本句型",
+      "zh": "是的，我有。",
+      "variants": [
+        "我有",
+        "是的我有"
+      ],
+      "say": "Yes, I do.",
+      "alt": "Yes, I have one.",
+      "tip": "Do 提问就用 do 简答",
+      "trap": "别说 Yes, I have it.",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_20",
+      "scene": "课本句型",
+      "zh": "你有多少本书？",
+      "variants": [
+        "你有几本书",
+        "你有多少书"
+      ],
+      "say": "How many books do you have?",
+      "alt": "How many books have you got?",
+      "tip": "How many 后面接可数名词复数",
+      "trap": "别说 How much books",
+      "tags": [
+        "数量"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_21",
+      "scene": "课本句型",
+      "zh": "我有十本书。",
+      "variants": [
+        "我有十本",
+        "十本书"
+      ],
+      "say": "I have ten books.",
+      "alt": "I've got ten books.",
+      "tip": "数量大于一，名词要加 s",
+      "trap": "别说 I have ten book",
+      "tags": [
+        "数量"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_22",
+      "scene": "课本句型",
+      "zh": "现在几点了？",
+      "variants": [
+        "几点了"
+      ],
+      "say": "What time is it?",
+      "alt": "Could you tell me the time?",
+      "tip": "也可以说 What's the time?",
+      "trap": "别说 What time is now",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_23",
+      "scene": "课本句型",
+      "zh": "现在八点。",
+      "variants": [
+        "八点了",
+        "八点整"
+      ],
+      "say": "It's eight o'clock.",
+      "alt": "It's eight.",
+      "tip": "整点用 o'clock",
+      "trap": "别说 Now is eight",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_24",
+      "scene": "课本句型",
+      "zh": "该上学了。",
+      "variants": [
+        "要去上学了",
+        "该去学校了"
+      ],
+      "say": "It's time to go to school.",
+      "alt": "Time for school.",
+      "tip": "It's time to + 动词 / for + 名词",
+      "trap": "别说 It's time go school",
+      "tags": [
+        "学校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_25",
+      "scene": "课本句型",
+      "zh": "今天星期几？",
+      "variants": [
+        "今天周几",
+        "今天礼拜几"
+      ],
+      "say": "What day is it today?",
+      "alt": "What day is today?",
+      "tip": "回答用 It's Monday.",
+      "trap": "别说 What day is today? Today is 星期一",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_26",
+      "scene": "课本句型",
+      "zh": "今天星期一。",
+      "variants": [
+        "今天周一",
+        "今天是星期一"
+      ],
+      "say": "It's Monday today.",
+      "alt": "Today is Monday.",
+      "tip": "星期首字母大写",
+      "trap": "别说 Today is monday day",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_27",
+      "scene": "课本句型",
+      "zh": "今天天气怎么样？",
+      "variants": [
+        "天气怎么样",
+        "今天天气如何"
+      ],
+      "say": "What's the weather like today?",
+      "alt": "How's the weather today?",
+      "tip": "What's ... like 用来问情况",
+      "trap": "别说 How is the weather like",
+      "tags": [
+        "天气"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_28",
+      "scene": "课本句型",
+      "zh": "今天是晴天。",
+      "variants": [
+        "今天晴天",
+        "今天出太阳"
+      ],
+      "say": "It's sunny today.",
+      "alt": "It's a sunny day.",
+      "tip": "天气用 It's + 形容词",
+      "trap": "别说 Today is sun",
+      "tags": [
+        "天气"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_29",
+      "scene": "课本句型",
+      "zh": "明天会下雨吗？",
+      "variants": [
+        "明天下雨吗",
+        "明天会不会下雨"
+      ],
+      "say": "Will it rain tomorrow?",
+      "alt": "Is it going to rain tomorrow?",
+      "tip": "将来时用 will 或 be going to",
+      "trap": "别说 Will tomorrow rain",
+      "tags": [
+        "天气"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_30",
+      "scene": "课本句型",
+      "zh": "这是你妈妈吗？",
+      "variants": [
+        "这是你妈吗",
+        "她是你妈妈吗"
+      ],
+      "say": "Is this your mother?",
+      "alt": "Is she your mother?",
+      "tip": "回答用 Yes, she is.",
+      "trap": "别说 Is this your mother? Yes, he is.",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_31",
+      "scene": "课本句型",
+      "zh": "你家里有几口人？",
+      "variants": [
+        "你家几口人",
+        "你家有几个人"
+      ],
+      "say": "How many people are there in your family?",
+      "alt": "How many people are in your family?",
+      "tip": "There be 句型的疑问形式",
+      "trap": "别说 How many peoples in your family",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_32",
+      "scene": "课本句型",
+      "zh": "你喜欢什么水果？",
+      "variants": [
+        "喜欢什么水果",
+        "你爱吃什么水果"
+      ],
+      "say": "What fruit do you like?",
+      "alt": "Which fruit do you like best?",
+      "tip": "fruit 泛指时通常用单数",
+      "trap": "别说 What fruit do you like? I like apple",
+      "tags": [
+        "喜好"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_33",
+      "scene": "课本句型",
+      "zh": "我喜欢苹果。",
+      "variants": [
+        "我爱吃苹果",
+        "喜欢苹果"
+      ],
+      "say": "I like apples.",
+      "alt": "Apples are my favorite.",
+      "tip": "泛指可数名词用复数",
+      "trap": "别说 I like apple",
+      "tags": [
+        "喜好"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_34",
+      "scene": "课本句型",
+      "zh": "你会说英语吗？",
+      "variants": [
+        "你会讲英语吗",
+        "你说英语吗"
+      ],
+      "say": "Can you speak English?",
+      "alt": "Do you speak English?",
+      "tip": "can 表能力；语言前不加 the",
+      "trap": "别说 Can you speak the English",
+      "tags": [
+        "能力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_35",
+      "scene": "课本句型",
+      "zh": "会一点。",
+      "variants": [
+        "一点点",
+        "会一点儿"
+      ],
+      "say": "A little.",
+      "alt": "Just a little.",
+      "tip": "a little 修饰不可数，a few 修饰可数",
+      "trap": "别说 A few.",
+      "tags": [
+        "能力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_36",
+      "scene": "课本句型",
+      "zh": "我可以进来吗？",
+      "variants": [
+        "能进来吗",
+        "我能进去吗"
+      ],
+      "say": "May I come in?",
+      "alt": "Can I come in?",
+      "tip": "May I 比 Can I 更礼貌",
+      "trap": "别说 Can I come into",
+      "tags": [
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_37",
+      "scene": "课本句型",
+      "zh": "请进。",
+      "variants": [
+        "进来吧",
+        "请进来"
+      ],
+      "say": "Come in, please.",
+      "alt": "Please come in.",
+      "tip": "固定说法，come 后面不加 into",
+      "trap": "别说 Please enter in",
+      "tags": [
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_38",
+      "scene": "课本句型",
+      "zh": "我可以问个问题吗？",
+      "variants": [
+        "能问个问题吗",
+        "我问个问题行吗"
+      ],
+      "say": "May I ask a question?",
+      "alt": "Can I ask you a question?",
+      "tip": "ask a question 是固定搭配",
+      "trap": "别说 May I ask a problem",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_39",
+      "scene": "课本句型",
+      "zh": "请看黑板。",
+      "variants": [
+        "看黑板",
+        "大家看黑板"
+      ],
+      "say": "Look at the blackboard, please.",
+      "alt": "Please look at the board.",
+      "tip": "look 后面必须加 at",
+      "trap": "别说 Look the blackboard",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_40",
+      "scene": "课本句型",
+      "zh": "请坐。",
+      "variants": [
+        "坐下吧",
+        "请坐下"
+      ],
+      "say": "Please sit down.",
+      "alt": "Have a seat, please.",
+      "tip": "sit down / have a seat 都可以",
+      "trap": "别说 Please sit",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_41",
+      "scene": "课本句型",
+      "zh": "起立。",
+      "variants": [
+        "全体起立",
+        "站起来"
+      ],
+      "say": "Stand up, please.",
+      "alt": "Everyone, please stand.",
+      "tip": "stand up 是固定搭配",
+      "trap": "别说 Please stand",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_42",
+      "scene": "课本句型",
+      "zh": "请把书合上。",
+      "variants": [
+        "合上书",
+        "把课本关上"
+      ],
+      "say": "Please close your books.",
+      "alt": "Close your books, please.",
+      "tip": "close 的反义是 open",
+      "trap": "别说 Please close books",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_43",
+      "scene": "课本句型",
+      "zh": "你的书在哪里？",
+      "variants": [
+        "你的书在哪",
+        "书在哪儿"
+      ],
+      "say": "Where is your book?",
+      "alt": "Where's your book?",
+      "tip": "单数用 is，复数用 are",
+      "trap": "别说 Where are your book",
+      "tags": [
+        "位置"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_44",
+      "scene": "课本句型",
+      "zh": "它在桌子上。",
+      "variants": [
+        "在桌子上",
+        "书在桌上"
+      ],
+      "say": "It's on the desk.",
+      "alt": "It is on the desk.",
+      "tip": "on 表示和表面接触",
+      "trap": "别说 It's in the desk",
+      "tags": [
+        "位置"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_45",
+      "scene": "课本句型",
+      "zh": "请跟我读。",
+      "variants": [
+        "跟我读",
+        "大家跟我读"
+      ],
+      "say": "Read after me, please.",
+      "alt": "Please repeat after me.",
+      "tip": "read after sb 表示跟读",
+      "trap": "别说 Read follow me",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_46",
+      "scene": "课本句型",
+      "zh": "你能拼写一下吗？",
+      "variants": [
+        "怎么拼",
+        "能拼一下吗"
+      ],
+      "say": "Can you spell it?",
+      "alt": "Could you spell that, please?",
+      "tip": "spell 是拼写",
+      "trap": "别说 Can you spell it out letters",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_47",
+      "scene": "课本句型",
+      "zh": "对不起，我迟到了。",
+      "variants": [
+        "我迟到了",
+        "抱歉我迟到"
+      ],
+      "say": "Sorry, I'm late.",
+      "alt": "I apologize for being late.",
+      "tip": "be late for class 表示上课迟到",
+      "trap": "别说 Sorry, I late",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_48",
+      "scene": "课本句型",
+      "zh": "我可以借你的尺子吗？",
+      "variants": [
+        "借一下尺子",
+        "尺子借我"
+      ],
+      "say": "Can I borrow your ruler?",
+      "alt": "May I use your ruler?",
+      "tip": "borrow 是借进来，lend 是借出去",
+      "trap": "别说 Can I lend your ruler",
+      "tags": [
+        "物品",
+        "请求"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_49",
+      "scene": "课本句型",
+      "zh": "当然可以。",
+      "variants": [
+        "可以啊",
+        "当然行"
+      ],
+      "say": "Sure.",
+      "alt": "Of course.",
+      "tip": "Sure / Of course 都可以",
+      "trap": "别说 Of course yes",
+      "tags": [
+        "回应"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_50",
+      "scene": "课本句型",
+      "zh": "不客气。",
+      "variants": [
+        "不用谢",
+        "别客气"
+      ],
+      "say": "You're welcome.",
+      "alt": "My pleasure.",
+      "tip": "回答 Thank you 的固定说法",
+      "trap": "别说 No thanks",
+      "tags": [
+        "礼貌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "book_51",
+      "scene": "课本句型",
+      "zh": "对不起。",
+      "variants": [
+        "抱歉",
+        "不好意思"
+      ],
+      "say": "I'm sorry.",
+      "alt": "Sorry about that.",
+      "tip": "回答用 That's OK.",
+      "trap": "别说 I'm apologize",
+      "tags": [
+        "礼貌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_36",
+      "scene": "校园",
+      "zh": "老师，我可以喝水吗？",
+      "variants": [
+        "能喝口水吗",
+        "我能喝水吗"
+      ],
+      "say": "Excuse me, may I get a drink of water?",
+      "alt": "May I have some water, please?",
+      "tip": "get a drink of water 比 drink water 自然",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_37",
+      "scene": "校园",
+      "zh": "我把作业忘在家里了。",
+      "variants": [
+        "作业忘带了",
+        "作业落家里了"
+      ],
+      "say": "I left my homework at home.",
+      "alt": "I forgot to bring my homework.",
+      "tip": "leave sth at home 是落在家里",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_38",
+      "scene": "校园",
+      "zh": "老师，这题能再讲一遍吗？",
+      "variants": [
+        "这题没听懂",
+        "能再讲一遍吗"
+      ],
+      "say": "Could you explain this one again?",
+      "alt": "Would you mind explaining this problem once more?",
+      "tip": "请人重复用 Could you ... again",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_39",
+      "scene": "校园",
+      "zh": "我的同桌今天没来。",
+      "variants": [
+        "同桌没来",
+        "同桌请假了"
+      ],
+      "say": "My deskmate is absent today.",
+      "alt": "My deskmate is not in class today.",
+      "tip": "absent 专指没到课",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_40",
+      "scene": "校园",
+      "zh": "我们班今天大扫除。",
+      "variants": [
+        "今天大扫除",
+        "全班大扫除"
+      ],
+      "say": "Our class is doing a big cleanup today.",
+      "alt": "Our class will have a thorough cleaning today.",
+      "tip": "大扫除说 cleanup 就够",
+      "tags": [
+        "值日"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_41",
+      "scene": "校园",
+      "zh": "这是我第一次上台演讲。",
+      "variants": [
+        "第一次上台",
+        "第一次演讲"
+      ],
+      "say": "This is my first time speaking on stage.",
+      "alt": "This is the first time I have spoken on stage.",
+      "tip": "first time + doing 最顺口",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_42",
+      "scene": "校园",
+      "zh": "我怕答错。",
+      "variants": [
+        "怕回答错",
+        "不敢答"
+      ],
+      "say": "I'm afraid of giving the wrong answer.",
+      "alt": "I am worried about answering incorrectly.",
+      "tip": "afraid of + 动名词",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_43",
+      "scene": "校园",
+      "zh": "我能坐你旁边吗？",
+      "variants": [
+        "坐你旁边行吗",
+        "我坐这儿行吗"
+      ],
+      "say": "Can I sit next to you?",
+      "alt": "May I sit beside you?",
+      "tip": "next to 是挨着",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_44",
+      "scene": "校园",
+      "zh": "这道题我算错了。",
+      "variants": [
+        "我算错了",
+        "这题算错了"
+      ],
+      "say": "I got this one wrong.",
+      "alt": "I made a mistake in this calculation.",
+      "tip": "get sth wrong 口语常用",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_45",
+      "scene": "校园",
+      "zh": "我的红领巾丢了。",
+      "variants": [
+        "红领巾不见了",
+        "找不到红领巾"
+      ],
+      "say": "I lost my red scarf.",
+      "alt": "My red scarf is missing.",
+      "tip": "lose 丢了；missing 不见了",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_46",
+      "scene": "校园",
+      "zh": "老师叫到我了。",
+      "variants": [
+        "老师点我名了",
+        "点我回答"
+      ],
+      "say": "The teacher called on me.",
+      "alt": "The teacher asked me to answer the question.",
+      "tip": "call on sb 是点名让回答",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_47",
+      "scene": "校园",
+      "zh": "我们明天开运动会。",
+      "variants": [
+        "明天运动会",
+        "明天开校运会"
+      ],
+      "say": "We're having a sports meeting tomorrow.",
+      "alt": "Our school will hold a sports meet tomorrow.",
+      "tip": "sports meeting 最常见",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_48",
+      "scene": "校园",
+      "zh": "我报了跳绳比赛。",
+      "variants": [
+        "我报了跳绳",
+        "参加跳绳比赛"
+      ],
+      "say": "I signed up for the rope-skipping contest.",
+      "alt": "I entered the rope-skipping competition.",
+      "tip": "sign up for 报名参加",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_49",
+      "scene": "校园",
+      "zh": "我跑得比他快。",
+      "variants": [
+        "我比他跑得快"
+      ],
+      "say": "I run faster than he does.",
+      "alt": "I run faster than him.",
+      "tip": "比较级后面跟 than",
+      "tags": [
+        "运动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_50",
+      "scene": "校园",
+      "zh": "他是我最好的朋友。",
+      "variants": [
+        "我最好的朋友",
+        "我俩最好"
+      ],
+      "say": "He's my best friend.",
+      "alt": "He is my closest friend.",
+      "tip": "best friend 最直接",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_51",
+      "scene": "校园",
+      "zh": "我们和好吧。",
+      "variants": [
+        "咱和好吧",
+        "别吵了"
+      ],
+      "say": "Let's make up.",
+      "alt": "Let's be friends again.",
+      "tip": "make up 是和好",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_52",
+      "scene": "校园",
+      "zh": "我不小心踩到你了。",
+      "variants": [
+        "踩到你了",
+        "不好意思踩到你了"
+      ],
+      "say": "I stepped on your foot by accident.",
+      "alt": "I accidentally stepped on your foot.",
+      "tip": "by accident 是不小心",
+      "tags": [
+        "礼貌"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_53",
+      "scene": "校园",
+      "zh": "你能帮我抬一下桌子吗？",
+      "variants": [
+        "帮我抬桌子",
+        "帮我搬桌子"
+      ],
+      "say": "Could you help me lift the desk?",
+      "alt": "Would you help me move the desk?",
+      "tip": "lift 是往上抬",
+      "tags": [
+        "帮忙"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_54",
+      "scene": "校园",
+      "zh": "我的水杯落在操场了。",
+      "variants": [
+        "水杯落操场了",
+        "水杯忘操场了"
+      ],
+      "say": "I left my water bottle on the playground.",
+      "alt": "My water bottle was left on the playground.",
+      "tip": "water bottle 是水杯",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_55",
+      "scene": "校园",
+      "zh": "明天要带彩笔。",
+      "variants": [
+        "记得带彩笔",
+        "明天带水彩笔"
+      ],
+      "say": "We need to bring colored pens tomorrow.",
+      "alt": "Please remember to bring your colored pens tomorrow.",
+      "tip": "colored pens 是彩笔",
+      "tags": [
+        "通知"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_56",
+      "scene": "校园",
+      "zh": "我奶奶来接我放学。",
+      "variants": [
+        "奶奶来接我",
+        "我奶奶来接"
+      ],
+      "say": "My grandma is picking me up after school.",
+      "alt": "My grandmother will collect me from school.",
+      "tip": "pick sb up 是接人",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_57",
+      "scene": "校园",
+      "zh": "我家离学校很近。",
+      "variants": [
+        "我家离学校近",
+        "住得离学校近"
+      ],
+      "say": "My home is close to school.",
+      "alt": "I live near the school.",
+      "tip": "close to 表示距离近",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_58",
+      "scene": "校园",
+      "zh": "我最喜欢美术课。",
+      "variants": [
+        "喜欢美术课",
+        "爱上美术课"
+      ],
+      "say": "I like art class the most.",
+      "alt": "Art is my favorite subject.",
+      "tip": "favorite subject 是 favorite 学科",
+      "tags": [
+        "课程"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_59",
+      "scene": "校园",
+      "zh": "我们小组得了第一名。",
+      "variants": [
+        "我们组第一",
+        "小组拿第一了"
+      ],
+      "say": "Our group came first.",
+      "alt": "Our group won first place.",
+      "tip": "come first 是得第一",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_60",
+      "scene": "校园",
+      "zh": "我昨天发烧了。",
+      "variants": [
+        "昨天发烧",
+        "我发烧了"
+      ],
+      "say": "I had a fever yesterday.",
+      "alt": "I ran a fever yesterday.",
+      "tip": "have a fever 最常用",
+      "tags": [
+        "身体"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_61",
+      "scene": "校园",
+      "zh": "老师，我不太舒服。",
+      "variants": [
+        "我不舒服",
+        "我有点难受"
+      ],
+      "say": "I don't feel well.",
+      "alt": "I'm not feeling well today.",
+      "tip": "feel well 是说身体状态",
+      "tags": [
+        "身体"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_62",
+      "scene": "校园",
+      "zh": "我作业还没写完。",
+      "variants": [
+        "作业没写完",
+        "还没写完作业"
+      ],
+      "say": "I haven't finished my homework yet.",
+      "alt": "I have not completed my homework yet.",
+      "tip": "yet 放句末表示还没",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_63",
+      "scene": "校园",
+      "zh": "我想借一本故事书。",
+      "variants": [
+        "借本故事书",
+        "想借故事书"
+      ],
+      "say": "I'd like to borrow a storybook.",
+      "alt": "I would like to borrow a storybook.",
+      "tip": "I'd like to 比 I want 客气",
+      "tags": [
+        "图书"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_64",
+      "scene": "校园",
+      "zh": "图书馆在哪儿？",
+      "variants": [
+        "图书馆在哪",
+        "怎么去图书馆"
+      ],
+      "say": "Where is the library?",
+      "alt": "Could you tell me where the library is?",
+      "tip": "问路加 Could you tell me 更礼貌",
+      "tags": [
+        "图书"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "school_65",
+      "scene": "校园",
+      "zh": "我在操场等你。",
+      "variants": [
+        "操场等你",
+        "操场见"
+      ],
+      "say": "I'll wait for you on the playground.",
+      "alt": "I will be waiting for you on the playground.",
+      "tip": "wait for sb 等人",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_01",
+      "scene": "初中",
+      "zh": "老师，这道题我还是没听懂。",
+      "variants": [
+        "还是没听懂",
+        "这道题没懂"
+      ],
+      "say": "I still didn't quite follow that.",
+      "alt": "I'm afraid I still don't understand this problem.",
+      "tip": "follow 是听懂思路",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_02",
+      "scene": "初中",
+      "zh": "我能和同桌讨论一下吗？",
+      "variants": [
+        "能和同桌讨论吗",
+        "讨论一下行吗"
+      ],
+      "say": "Can I talk it over with my deskmate?",
+      "alt": "May I discuss it with my deskmate?",
+      "tip": "talk it over 是商量",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_03",
+      "scene": "初中",
+      "zh": "我们组谁做汇报？",
+      "variants": [
+        "谁做汇报",
+        "谁上去讲"
+      ],
+      "say": "Who's presenting for our group?",
+      "alt": "Who is going to present on behalf of our group?",
+      "tip": "present 是做展示",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_04",
+      "scene": "初中",
+      "zh": "我想补充一点。",
+      "variants": [
+        "我再补充一点",
+        "补充一下"
+      ],
+      "say": "I'd like to add something.",
+      "alt": "There is one more point I would like to make.",
+      "tip": "add something 是补充",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_05",
+      "scene": "初中",
+      "zh": "不好意思，我刚才走神了。",
+      "variants": [
+        "我刚走神了",
+        "刚才没听"
+      ],
+      "say": "Sorry, I zoned out for a second.",
+      "alt": "Sorry, I was distracted for a moment.",
+      "tip": "zone out 是走神",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_06",
+      "scene": "初中",
+      "zh": "老师，黑板上的字有点小。",
+      "variants": [
+        "黑板字太小",
+        "看不清黑板"
+      ],
+      "say": "The writing on the board is a bit small.",
+      "alt": "I find the writing on the board a little hard to read.",
+      "tip": "the writing on the board 指板书",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_07",
+      "scene": "初中",
+      "zh": "我可以去趟办公室吗？",
+      "variants": [
+        "我能去办公室吗",
+        "去办公室一趟"
+      ],
+      "say": "May I go to the office?",
+      "alt": "Could I step out to the office for a moment?",
+      "tip": "step out 是出去一下",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_08",
+      "scene": "初中",
+      "zh": "这节课要带计算器吗？",
+      "variants": [
+        "要带计算器吗",
+        "用带计算器吗"
+      ],
+      "say": "Do we need calculators for this class?",
+      "alt": "Are we supposed to bring calculators to this class?",
+      "tip": "need 直接跟名词",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_09",
+      "scene": "初中",
+      "zh": "这个单词怎么拼？",
+      "variants": [
+        "帮我拼一下",
+        "拼写这个单词"
+      ],
+      "say": "How do you spell this word?",
+      "alt": "Could you spell this word for me?",
+      "tip": "how do you spell 固定问法",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_10",
+      "scene": "初中",
+      "zh": "老师，我可以开一下窗户吗？",
+      "variants": [
+        "能开下窗户吗",
+        "开窗透透气"
+      ],
+      "say": "May I open the window for a bit?",
+      "alt": "Would you mind if I opened the window?",
+      "tip": "May I ... for a bit 是请求许可",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_11",
+      "scene": "初中",
+      "zh": "我们下节还上英语吗？",
+      "variants": [
+        "下节上英语吗",
+        "下节课英语吗"
+      ],
+      "say": "Do we have English again next period?",
+      "alt": "Is English our next class as well?",
+      "tip": "period 指一节课",
+      "tags": [
+        "课程"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_12",
+      "scene": "初中",
+      "zh": "我坐后面看不清。",
+      "variants": [
+        "坐后面看不见",
+        "后面看不清"
+      ],
+      "say": "I can't see clearly from the back.",
+      "alt": "From the back of the room, I can't see the board clearly.",
+      "tip": "clearly 是清楚地",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_13",
+      "scene": "初中",
+      "zh": "老师，我想换个座位。",
+      "variants": [
+        "能换座位吗",
+        "我想换座"
+      ],
+      "say": "I'd like to change my seat.",
+      "alt": "May I ask for a different seat?",
+      "tip": "change one's seat 换座位",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_14",
+      "scene": "初中",
+      "zh": "这道题有两个答案吗？",
+      "variants": [
+        "这题有两个答案",
+        "答案是俩吗"
+      ],
+      "say": "Are there two possible answers to this question?",
+      "alt": "Does this question have more than one answer?",
+      "tip": "possible answers 指可能答案",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_15",
+      "scene": "初中",
+      "zh": "我们什么时候交作业？",
+      "variants": [
+        "作业什么时候交",
+        "几点交作业"
+      ],
+      "say": "When is the homework due?",
+      "alt": "When are we supposed to hand in the homework?",
+      "tip": "be due 是到期",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_16",
+      "scene": "初中",
+      "zh": "我课本忘在教室了。",
+      "variants": [
+        "课本落教室了",
+        "课本忘带了"
+      ],
+      "say": "I left my textbook in the classroom.",
+      "alt": "My textbook was left behind in the classroom.",
+      "tip": "leave behind 是落下",
+      "tags": [
+        "物品"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_17",
+      "scene": "初中",
+      "zh": "这次考砸了。",
+      "variants": [
+        "考砸了",
+        "这次考差了"
+      ],
+      "say": "I bombed the test.",
+      "alt": "I did badly on this exam.",
+      "tip": "bomb 是考砸的口语",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_18",
+      "scene": "初中",
+      "zh": "我数学又没及格。",
+      "variants": [
+        "数学又没过",
+        "数学没及格"
+      ],
+      "say": "I failed math again.",
+      "alt": "I didn't pass math again.",
+      "tip": "fail 直接跟科目",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_19",
+      "scene": "初中",
+      "zh": "明天有随堂测验。",
+      "variants": [
+        "明天小测",
+        "明天有测验"
+      ],
+      "say": "We have a quiz tomorrow.",
+      "alt": "There will be a short quiz tomorrow.",
+      "tip": "quiz 是小测验",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_20",
+      "scene": "初中",
+      "zh": "我昨晚复习到十二点。",
+      "variants": [
+        "复习到十二点",
+        "昨晚学到十二点"
+      ],
+      "say": "I stayed up till midnight studying.",
+      "alt": "I studied until midnight last night.",
+      "tip": "stay up 是熬夜",
+      "tags": [
+        "复习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_21",
+      "scene": "初中",
+      "zh": "这章我没怎么复习。",
+      "variants": [
+        "这章没复习",
+        "没怎么复习"
+      ],
+      "say": "I didn't really review this chapter.",
+      "alt": "I haven't reviewed this chapter much.",
+      "tip": "review 是复习",
+      "tags": [
+        "复习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_22",
+      "scene": "初中",
+      "zh": "选择题我蒙对了好几道。",
+      "variants": [
+        "蒙对好几道",
+        "选择题蒙对了几道"
+      ],
+      "say": "I guessed right on several multiple-choice questions.",
+      "alt": "I got several multiple-choice questions right by guessing.",
+      "tip": "guess right 是蒙对",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_23",
+      "scene": "初中",
+      "zh": "我答题卡涂串了。",
+      "variants": [
+        "答题卡涂错了",
+        "涂串行了"
+      ],
+      "say": "I filled in the answer sheet wrong.",
+      "alt": "I messed up the answer sheet.",
+      "tip": "fill in 是填涂",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_24",
+      "scene": "初中",
+      "zh": "作文我没写完。",
+      "variants": [
+        "作文没写完",
+        "作文没写完时间就到了"
+      ],
+      "say": "I didn't finish my essay.",
+      "alt": "I ran out of time before I finished my essay.",
+      "tip": "essay 是作文",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_25",
+      "scene": "初中",
+      "zh": "能借我抄一下笔记吗？",
+      "variants": [
+        "借我抄笔记",
+        "笔记借我抄"
+      ],
+      "say": "Can I copy your notes?",
+      "alt": "Would you mind if I copied your notes?",
+      "tip": "copy notes 是抄笔记",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_26",
+      "scene": "初中",
+      "zh": "这次题比上次难。",
+      "variants": [
+        "这次比上次难",
+        "题比上次难"
+      ],
+      "say": "This test was harder than the last one.",
+      "alt": "This exam was more difficult than the previous one.",
+      "tip": "比较级 + than the last one",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_27",
+      "scene": "初中",
+      "zh": "我都是粗心错的。",
+      "variants": [
+        "粗心错的",
+        "错在粗心"
+      ],
+      "say": "I lost points from carelessness.",
+      "alt": "My mistakes were all due to carelessness.",
+      "tip": "carelessness 是粗心",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_28",
+      "scene": "初中",
+      "zh": "老师说卷子要家长签字。",
+      "variants": [
+        "要家长签字",
+        "卷子得签字"
+      ],
+      "say": "The teacher said our parents have to sign it.",
+      "alt": "The teacher asked for a parent's signature on it.",
+      "tip": "signature 是签名",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_29",
+      "scene": "初中",
+      "zh": "作业要写在哪一页？",
+      "variants": [
+        "写哪一页",
+        "作业在哪页"
+      ],
+      "say": "Which page is the homework on?",
+      "alt": "Which page are we supposed to do the homework on?",
+      "tip": "on which page 用 on",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_30",
+      "scene": "初中",
+      "zh": "我把作业抄错了。",
+      "variants": [
+        "作业抄错了",
+        "抄错作业了"
+      ],
+      "say": "I copied down the wrong homework.",
+      "alt": "I wrote down the wrong homework assignment.",
+      "tip": "copy down 是抄下来",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_31",
+      "scene": "初中",
+      "zh": "放学一起走吗？",
+      "variants": [
+        "一起走回家",
+        "结伴回家吧"
+      ],
+      "say": "Want to walk home together?",
+      "alt": "Shall we walk home together after school?",
+      "tip": "walk home 是走回家",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_32",
+      "scene": "初中",
+      "zh": "你生我气了？",
+      "variants": [
+        "你生气了",
+        "还生我气吗"
+      ],
+      "say": "Are you mad at me?",
+      "alt": "Are you upset with me?",
+      "tip": "mad at sb 是生某人的气",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_33",
+      "scene": "初中",
+      "zh": "我不是那个意思。",
+      "variants": [
+        "不是这意思",
+        "我没那个意思"
+      ],
+      "say": "That's not what I meant.",
+      "alt": "I didn't mean it that way.",
+      "tip": "I mean 后面接想表达的",
+      "tags": [
+        "沟通"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_34",
+      "scene": "初中",
+      "zh": "对不起，是我误会你了。",
+      "variants": [
+        "我误会你了",
+        "错怪你了"
+      ],
+      "say": "Sorry, I got you wrong.",
+      "alt": "Sorry, I misunderstood you.",
+      "tip": "misunderstand 是误会",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_35",
+      "scene": "初中",
+      "zh": "别理他，他就那样。",
+      "variants": [
+        "别理他",
+        "他就那样"
+      ],
+      "say": "Just ignore him, that's how he is.",
+      "alt": "Don't pay attention to him; that's just the way he is.",
+      "tip": "ignore 是别理",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_36",
+      "scene": "初中",
+      "zh": "我们冷战好几天了。",
+      "variants": [
+        "冷战好几天",
+        "我俩不说话了"
+      ],
+      "say": "We haven't been talking for days.",
+      "alt": "We've been giving each other the cold shoulder for days.",
+      "tip": "cold shoulder 是冷战",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_37",
+      "scene": "初中",
+      "zh": "他们给我起外号。",
+      "variants": [
+        "给我起外号",
+        "起我外号"
+      ],
+      "say": "They gave me a nickname.",
+      "alt": "They've been calling me names.",
+      "tip": "nickname 是外号",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_38",
+      "scene": "初中",
+      "zh": "我不想和他们一伙。",
+      "variants": [
+        "不想跟他们一伙",
+        "不跟他们混"
+      ],
+      "say": "I don't want to be in their group.",
+      "alt": "I don't want to hang out with them.",
+      "tip": "hang out 是一起混",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_39",
+      "scene": "初中",
+      "zh": "她被同学孤立了。",
+      "variants": [
+        "同学孤立她",
+        "她被孤立了"
+      ],
+      "say": "She's being left out by her classmates.",
+      "alt": "Her classmates are excluding her.",
+      "tip": "leave out 是排挤",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_40",
+      "scene": "初中",
+      "zh": "我不想欠他人情。",
+      "variants": [
+        "不想欠人情",
+        "不想欠他的"
+      ],
+      "say": "I don't want to owe him a favor.",
+      "alt": "I'd rather not be in his debt.",
+      "tip": "owe sb a favor 欠人情",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_41",
+      "scene": "初中",
+      "zh": "你俩谁对谁错？",
+      "variants": [
+        "谁对谁错",
+        "到底谁错了"
+      ],
+      "say": "Who was right, you or him?",
+      "alt": "Which one of you was in the wrong?",
+      "tip": "in the wrong 是有错",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_42",
+      "scene": "初中",
+      "zh": "他老是打小报告。",
+      "variants": [
+        "爱打小报告",
+        "老告状"
+      ],
+      "say": "He's always telling on people.",
+      "alt": "He keeps reporting others to the teacher.",
+      "tip": "tell on sb 是告状",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_43",
+      "scene": "初中",
+      "zh": "我们打赌吧。",
+      "variants": [
+        "打个赌",
+        "赌一把"
+      ],
+      "say": "Let's make a bet.",
+      "alt": "Shall we bet on it?",
+      "tip": "make a bet 是打赌",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_44",
+      "scene": "初中",
+      "zh": "你站哪边？",
+      "variants": [
+        "站哪边",
+        "帮哪边"
+      ],
+      "say": "Whose side are you on?",
+      "alt": "Which side are you taking?",
+      "tip": "take sides 是站队",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_45",
+      "scene": "初中",
+      "zh": "别把这事说出去。",
+      "variants": [
+        "别说出去",
+        "这事别外传"
+      ],
+      "say": "Keep this between us.",
+      "alt": "Please don't tell anyone about this.",
+      "tip": "keep this between us 是保密",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_46",
+      "scene": "初中",
+      "zh": "我想报名篮球社。",
+      "variants": [
+        "报名篮球社",
+        "想进篮球社"
+      ],
+      "say": "I want to sign up for the basketball club.",
+      "alt": "I'd like to join the basketball club.",
+      "tip": "sign up for 报名",
+      "tags": [
+        "社团"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_47",
+      "scene": "初中",
+      "zh": "社团活动几点开始？",
+      "variants": [
+        "社团几点开始",
+        "活动几点"
+      ],
+      "say": "What time does the club activity start?",
+      "alt": "When does the club meeting begin?",
+      "tip": "club activity 是社团活动",
+      "tags": [
+        "社团"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_48",
+      "scene": "初中",
+      "zh": "我参加了合唱团。",
+      "variants": [
+        "进了合唱团",
+        "在合唱团"
+      ],
+      "say": "I'm in the school choir.",
+      "alt": "I joined the school choir.",
+      "tip": "choir 是合唱团",
+      "tags": [
+        "社团"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_49",
+      "scene": "初中",
+      "zh": "运动会你报了什么项目？",
+      "variants": [
+        "报了什么项目",
+        "运动会报的啥"
+      ],
+      "say": "Which event did you sign up for?",
+      "alt": "What events are you competing in?",
+      "tip": "event 指比赛项目",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_50",
+      "scene": "初中",
+      "zh": "我们班拿了接力第一。",
+      "variants": [
+        "接力第一",
+        "我们班接力赢了"
+      ],
+      "say": "Our class won the relay.",
+      "alt": "Our class came first in the relay race.",
+      "tip": "relay 是接力",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_51",
+      "scene": "初中",
+      "zh": "下周有文艺汇演。",
+      "variants": [
+        "下周文艺汇演",
+        "下周有汇演"
+      ],
+      "say": "There's a talent show next week.",
+      "alt": "We're having a school performance next week.",
+      "tip": "talent show 是才艺汇演",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_52",
+      "scene": "初中",
+      "zh": "你能帮我做海报吗？",
+      "variants": [
+        "帮我做海报",
+        "帮我画海报"
+      ],
+      "say": "Can you help me make the poster?",
+      "alt": "Could you give me a hand with the poster?",
+      "tip": "give sb a hand 是搭把手",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_53",
+      "scene": "初中",
+      "zh": "排练到几点？",
+      "variants": [
+        "排练到几点结束",
+        "几点排完"
+      ],
+      "say": "How late does rehearsal go?",
+      "alt": "What time does the rehearsal finish?",
+      "tip": "rehearsal 是排练",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_54",
+      "scene": "初中",
+      "zh": "我负责拍照。",
+      "variants": [
+        "我负责摄影",
+        "拍照归我"
+      ],
+      "say": "I'm in charge of taking photos.",
+      "alt": "I'm responsible for the photos.",
+      "tip": "in charge of 是负责",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_55",
+      "scene": "初中",
+      "zh": "我们社团缺人。",
+      "variants": [
+        "社团缺人",
+        "社团招人"
+      ],
+      "say": "Our club needs more members.",
+      "alt": "Our club is short of members.",
+      "tip": "short of 是缺",
+      "tags": [
+        "社团"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_56",
+      "scene": "初中",
+      "zh": "我觉得这样不公平。",
+      "variants": [
+        "这不公平",
+        "这样不公道"
+      ],
+      "say": "I don't think that's fair.",
+      "alt": "I think that's unfair.",
+      "tip": "fair 是公平",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_57",
+      "scene": "初中",
+      "zh": "我不同意他的看法。",
+      "variants": [
+        "我不同意",
+        "不认同他的看法"
+      ],
+      "say": "I don't agree with him.",
+      "alt": "I can't agree with his point of view.",
+      "tip": "agree with sb 同某人",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_58",
+      "scene": "初中",
+      "zh": "你说得有道理。",
+      "variants": [
+        "有道理",
+        "说得有道理"
+      ],
+      "say": "That makes sense.",
+      "alt": "You've got a point there.",
+      "tip": "get a point 是有道理",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_59",
+      "scene": "初中",
+      "zh": "我有不同意见。",
+      "variants": [
+        "我有别的看法",
+        "我不这么看"
+      ],
+      "say": "I see it differently.",
+      "alt": "I have a different opinion.",
+      "tip": "see it differently 更口语",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_60",
+      "scene": "初中",
+      "zh": "这事不能全怪他。",
+      "variants": [
+        "不能全怪他",
+        "不全是他错"
+      ],
+      "say": "You can't put all the blame on him.",
+      "alt": "He isn't entirely to blame for this.",
+      "tip": "put the blame on 是怪罪",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_61",
+      "scene": "初中",
+      "zh": "我觉得没必要。",
+      "variants": [
+        "没必要吧",
+        "这没必要"
+      ],
+      "say": "I don't think it's necessary.",
+      "alt": "I don't see the need for it.",
+      "tip": "see the need 是需要",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_62",
+      "scene": "初中",
+      "zh": "说句实话，我不喜欢。",
+      "variants": [
+        "说实话不喜欢",
+        "老实说不喜欢"
+      ],
+      "say": "To be honest, I don't like it.",
+      "alt": "Honestly speaking, it's not to my taste.",
+      "tip": "to be honest 是实话实说",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_63",
+      "scene": "初中",
+      "zh": "你别想得太简单了。",
+      "variants": [
+        "想得太简单",
+        "没那么简单"
+      ],
+      "say": "It's not that simple.",
+      "alt": "You're taking too simple a view of it.",
+      "tip": "that simple 指那么简单",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_64",
+      "scene": "初中",
+      "zh": "换作是我，我也会生气。",
+      "variants": [
+        "我也会生气",
+        "换我我也气"
+      ],
+      "say": "I'd be upset too if I were you.",
+      "alt": "If I were in your position, I would be angry too.",
+      "tip": "if I were you 虚拟语气",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_65",
+      "scene": "初中",
+      "zh": "我们投票决定吧。",
+      "variants": [
+        "投票决定",
+        "举手表决吧"
+      ],
+      "say": "Let's put it to a vote.",
+      "alt": "Let's decide by voting.",
+      "tip": "put sth to a vote 是表决",
+      "tags": [
+        "观点"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_66",
+      "scene": "初中",
+      "zh": "值日表贴哪了？",
+      "variants": [
+        "值日表在哪",
+        "值日表贴哪儿"
+      ],
+      "say": "Where's the duty roster posted?",
+      "alt": "Where is the duty roster?",
+      "tip": "duty roster 是值日表",
+      "tags": [
+        "值日"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_67",
+      "scene": "初中",
+      "zh": "今天谁擦黑板？",
+      "variants": [
+        "谁擦黑板",
+        "今天谁值日"
+      ],
+      "say": "Who's cleaning the blackboard today?",
+      "alt": "Whose turn is it to clean the blackboard?",
+      "tip": "clean the blackboard 擦黑板",
+      "tags": [
+        "值日"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_68",
+      "scene": "初中",
+      "zh": "我饭卡没钱了。",
+      "variants": [
+        "饭卡没钱了",
+        "饭卡余额不够"
+      ],
+      "say": "I'm out of money on my meal card.",
+      "alt": "My meal card has run out of money.",
+      "tip": "run out of 是用完",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_69",
+      "scene": "初中",
+      "zh": "食堂今天排长队。",
+      "variants": [
+        "食堂排长队",
+        "食堂人好多"
+      ],
+      "say": "The cafeteria line is long today.",
+      "alt": "There's a long queue at the cafeteria today.",
+      "tip": "queue 是排队",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_70",
+      "scene": "初中",
+      "zh": "帮我占个座。",
+      "variants": [
+        "占个座",
+        "帮我留个位置"
+      ],
+      "say": "Save me a seat.",
+      "alt": "Could you keep a seat for me?",
+      "tip": "save a seat 是占座",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_71",
+      "scene": "初中",
+      "zh": "校服要穿哪套？",
+      "variants": [
+        "穿哪套校服",
+        "今天穿校服吗"
+      ],
+      "say": "Which uniform are we supposed to wear?",
+      "alt": "Which school uniform should we wear?",
+      "tip": "uniform 是校服",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_72",
+      "scene": "初中",
+      "zh": "我自行车链条掉了。",
+      "variants": [
+        "链条掉了",
+        "车链子掉了"
+      ],
+      "say": "My bike chain came off.",
+      "alt": "The chain on my bike has come loose.",
+      "tip": "come off 是脱落",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_73",
+      "scene": "初中",
+      "zh": "校门口等你。",
+      "variants": [
+        "校门口见",
+        "在校门口等你"
+      ],
+      "say": "I'll wait for you at the school gate.",
+      "alt": "I'll meet you at the school entrance.",
+      "tip": "school gate 是校门",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_74",
+      "scene": "初中",
+      "zh": "我们班换班主任了。",
+      "variants": [
+        "换班主任了",
+        "来了新班主任"
+      ],
+      "say": "We have a new homeroom teacher.",
+      "alt": "Our class has a new head teacher.",
+      "tip": "homeroom teacher 是班主任",
+      "tags": [
+        "班级"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_75",
+      "scene": "初中",
+      "zh": "请假条怎么开？",
+      "variants": [
+        "怎么请假",
+        "请假条怎么写"
+      ],
+      "say": "How do I get a leave note?",
+      "alt": "How should I write a request for leave?",
+      "tip": "leave note 是请假条",
+      "tags": [
+        "请假"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_76",
+      "scene": "初中",
+      "zh": "我迟到被记名了。",
+      "variants": [
+        "迟到被记名",
+        "记名字了"
+      ],
+      "say": "I got marked down for being late.",
+      "alt": "My name was taken down for being late.",
+      "tip": "mark down 是记下",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_77",
+      "scene": "初中",
+      "zh": "医务室在几楼？",
+      "variants": [
+        "医务室在哪",
+        "医务室几楼"
+      ],
+      "say": "Which floor is the clinic on?",
+      "alt": "Where is the school clinic?",
+      "tip": "clinic 是医务室",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_78",
+      "scene": "初中",
+      "zh": "我眼镜摔坏了。",
+      "variants": [
+        "眼镜摔坏了",
+        "眼镜坏了"
+      ],
+      "say": "My glasses got broken.",
+      "alt": "I broke my glasses.",
+      "tip": "glasses 当复数用",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_79",
+      "scene": "初中",
+      "zh": "你看到我的校牌了吗？",
+      "variants": [
+        "看到我校牌没",
+        "我校牌呢"
+      ],
+      "say": "Have you seen my school badge?",
+      "alt": "Did you happen to see my student badge?",
+      "tip": "badge 是校牌",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_80",
+      "scene": "初中",
+      "zh": "明天记得穿运动鞋。",
+      "variants": [
+        "明天穿运动鞋",
+        "别忘穿运动鞋"
+      ],
+      "say": "Remember to wear sneakers tomorrow.",
+      "alt": "Don't forget to wear sports shoes tomorrow.",
+      "tip": "sneakers 是运动鞋",
+      "tags": [
+        "通知"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_81",
+      "scene": "初中",
+      "zh": "值日生留下来打扫。",
+      "variants": [
+        "值日生留下",
+        "值日的留下扫地"
+      ],
+      "say": "The students on duty stay to clean up.",
+      "alt": "Those on duty will remain to tidy up.",
+      "tip": "on duty 是值日",
+      "tags": [
+        "值日"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_82",
+      "scene": "初中",
+      "zh": "我们换教室了。",
+      "variants": [
+        "换教室了",
+        "教室换了"
+      ],
+      "say": "We've moved to a different classroom.",
+      "alt": "Our class has been moved to another room.",
+      "tip": "move to 是搬到",
+      "tags": [
+        "班级"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_83",
+      "scene": "初中",
+      "zh": "广播体操要开始了。",
+      "variants": [
+        "要做广播体操了",
+        "该做操了"
+      ],
+      "say": "Morning exercises are about to start.",
+      "alt": "It's almost time for morning exercises.",
+      "tip": "morning exercises 是广播操",
+      "tags": [
+        "日常"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_84",
+      "scene": "初中",
+      "zh": "你笔记借我看看。",
+      "variants": [
+        "笔记借我看看",
+        "借我看看笔记"
+      ],
+      "say": "Let me take a look at your notes.",
+      "alt": "Could I have a look at your notes?",
+      "tip": "have a look 是看一眼",
+      "tags": [
+        "同学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "junior_85",
+      "scene": "初中",
+      "zh": "家长会我妈来。",
+      "variants": [
+        "我妈来家长会",
+        "家长会我妈参加"
+      ],
+      "say": "My mom is coming to the parent meeting.",
+      "alt": "My mother will attend the parents' meeting.",
+      "tip": "parent meeting 是家长会",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_01",
+      "scene": "高中",
+      "zh": "这次模考没发挥好。",
+      "variants": [
+        "模考没考好",
+        "这次没发挥好"
+      ],
+      "say": "I didn't do myself justice on the mock exam.",
+      "alt": "I didn't perform well on the mock exam.",
+      "tip": "do oneself justice 是发挥正常",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_02",
+      "scene": "高中",
+      "zh": "我最近老是失眠。",
+      "variants": [
+        "最近总失眠",
+        "老睡不着"
+      ],
+      "say": "I've been having trouble sleeping lately.",
+      "alt": "I've been suffering from insomnia recently.",
+      "tip": "have trouble doing 做某事困难",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_03",
+      "scene": "高中",
+      "zh": "我压力有点大。",
+      "variants": [
+        "压力有点大",
+        "我压力好大"
+      ],
+      "say": "I'm under a lot of pressure.",
+      "alt": "I'm feeling quite stressed out.",
+      "tip": "under pressure 是承压",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_04",
+      "scene": "高中",
+      "zh": "我感觉快撑不住了。",
+      "variants": [
+        "快撑不住了",
+        "我快扛不住了"
+      ],
+      "say": "I feel like I'm at my limit.",
+      "alt": "I feel like I can't keep going much longer.",
+      "tip": "at one's limit 是到极限",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_05",
+      "scene": "高中",
+      "zh": "我这次排名掉了二十名。",
+      "variants": [
+        "排名掉了二十名",
+        "退步二十名"
+      ],
+      "say": "I dropped twenty places in the rankings.",
+      "alt": "My ranking fell by twenty places this time.",
+      "tip": "drop in the rankings 是排名下滑",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_06",
+      "scene": "高中",
+      "zh": "我越学越没信心。",
+      "variants": [
+        "越学越没底",
+        "越学越慌"
+      ],
+      "say": "The more I study, the less confident I feel.",
+      "alt": "The more I study, the more discouraged I get.",
+      "tip": "the more...the less 越…越…",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_07",
+      "scene": "高中",
+      "zh": "我偏科太严重了。",
+      "variants": [
+        "偏科严重",
+        "我太偏科了"
+      ],
+      "say": "I'm really unbalanced across subjects.",
+      "alt": "I'm seriously weak in some subjects and strong in others.",
+      "tip": "unbalanced 是发展不均衡",
+      "tags": [
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_08",
+      "scene": "高中",
+      "zh": "我昨晚刷题刷到一点。",
+      "variants": [
+        "刷题到一点",
+        "昨晚做题到一点"
+      ],
+      "say": "I was doing practice questions until one in the morning.",
+      "alt": "I kept working through practice problems until 1 a.m.",
+      "tip": "practice questions 是刷题",
+      "tags": [
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_09",
+      "scene": "高中",
+      "zh": "我怕考不上理想的大学。",
+      "variants": [
+        "怕考不上好大学",
+        "担心考不上"
+      ],
+      "say": "I'm afraid I won't get into my dream university.",
+      "alt": "I'm worried I may not be admitted to my target university.",
+      "tip": "get into 是考上",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_10",
+      "scene": "高中",
+      "zh": "我不知道怎么调整状态。",
+      "variants": [
+        "不会调整状态",
+        "状态调不过来"
+      ],
+      "say": "I don't know how to get back on track.",
+      "alt": "I'm not sure how to get myself back into the right frame of mind.",
+      "tip": "on track 是回到正轨",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_11",
+      "scene": "高中",
+      "zh": "我上课总犯困。",
+      "variants": [
+        "上课老犯困",
+        "上课想睡觉"
+      ],
+      "say": "I keep dozing off in class.",
+      "alt": "I can't stop nodding off during class.",
+      "tip": "doze off 是打瞌睡",
+      "tags": [
+        "课堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_12",
+      "scene": "高中",
+      "zh": "我这次又粗心了。",
+      "variants": [
+        "这次又粗心",
+        "又是粗心"
+      ],
+      "say": "I was careless again.",
+      "alt": "Carelessness cost me again this time.",
+      "tip": "careless 是粗心",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_13",
+      "scene": "高中",
+      "zh": "我状态一直不好。",
+      "variants": [
+        "状态一直不好",
+        "最近状态差"
+      ],
+      "say": "I've been off my game for a while.",
+      "alt": "I haven't been at my best for some time.",
+      "tip": "off one's game 是状态不佳",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_14",
+      "scene": "高中",
+      "zh": "我需要找人聊聊。",
+      "variants": [
+        "想找人聊聊",
+        "得找人说说话"
+      ],
+      "say": "I need someone to talk to.",
+      "alt": "I could really use someone to confide in.",
+      "tip": "confide in 是倾诉",
+      "tags": [
+        "压力"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_15",
+      "scene": "高中",
+      "zh": "别给自己太大压力。",
+      "variants": [
+        "别给自己压力",
+        "别太逼自己"
+      ],
+      "say": "Don't be too hard on yourself.",
+      "alt": "Try not to put too much pressure on yourself.",
+      "tip": "be hard on sb 是苛责",
+      "tags": [
+        "安慰"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_16",
+      "scene": "高中",
+      "zh": "你选文科还是理科？",
+      "variants": [
+        "选文还是选理",
+        "文科理科"
+      ],
+      "say": "Are you going for arts or sciences?",
+      "alt": "Have you decided between the arts and the sciences?",
+      "tip": "arts and sciences 是文理",
+      "tags": [
+        "选科"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_17",
+      "scene": "高中",
+      "zh": "我想选物理和化学。",
+      "variants": [
+        "选物理化学",
+        "我选物化"
+      ],
+      "say": "I'm thinking of taking physics and chemistry.",
+      "alt": "I plan to choose physics and chemistry.",
+      "tip": "take a subject 是选修",
+      "tags": [
+        "选科"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_18",
+      "scene": "高中",
+      "zh": "我打算报计算机专业。",
+      "variants": [
+        "想报计算机",
+        "报计算机专业"
+      ],
+      "say": "I'm planning to major in computer science.",
+      "alt": "I intend to apply for computer science as my major.",
+      "tip": "major in 是主修",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_19",
+      "scene": "高中",
+      "zh": "我想去外地读大学。",
+      "variants": [
+        "去外地读大学",
+        "想考外地的大学"
+      ],
+      "say": "I want to go to university out of town.",
+      "alt": "I'd like to attend a university in another city.",
+      "tip": "out of town 是外地",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_20",
+      "scene": "高中",
+      "zh": "你的目标院校是哪所？",
+      "variants": [
+        "目标院校是哪",
+        "想考哪所"
+      ],
+      "say": "Which university are you aiming for?",
+      "alt": "What's your target university?",
+      "tip": "aim for 是瞄准",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_21",
+      "scene": "高中",
+      "zh": "我还在纠结专业。",
+      "variants": [
+        "专业还没想好",
+        "纠结选专业"
+      ],
+      "say": "I'm still torn about my major.",
+      "alt": "I'm still undecided about what to major in.",
+      "tip": "be torn 是难以抉择",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_22",
+      "scene": "高中",
+      "zh": "我爸妈想让我学医。",
+      "variants": [
+        "家里让我学医",
+        "爸妈想我学医"
+      ],
+      "say": "My parents want me to study medicine.",
+      "alt": "My parents would like me to go into medicine.",
+      "tip": "go into medicine 是学医/从医",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_23",
+      "scene": "高中",
+      "zh": "选科要慎重。",
+      "variants": [
+        "选科得慎重",
+        "选科别冲动"
+      ],
+      "say": "Choose your subjects carefully.",
+      "alt": "Take your time when choosing your subjects.",
+      "tip": "take your time 是从容决定",
+      "tags": [
+        "选科"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_24",
+      "scene": "高中",
+      "zh": "这个专业就业怎么样？",
+      "variants": [
+        "就业怎么样",
+        "这专业好就业吗"
+      ],
+      "say": "What are the job prospects for this major?",
+      "alt": "How is the employment outlook for this field?",
+      "tip": "job prospects 是就业前景",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_25",
+      "scene": "高中",
+      "zh": "我想冲一冲重点班。",
+      "variants": [
+        "冲重点班",
+        "想进重点班"
+      ],
+      "say": "I want to aim for the top class.",
+      "alt": "I'm hoping to get into the advanced class.",
+      "tip": "aim for 是争取",
+      "tags": [
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_26",
+      "scene": "高中",
+      "zh": "我打算走强基计划。",
+      "variants": [
+        "走强基计划",
+        "报强基"
+      ],
+      "say": "I'm considering the Strong Foundation Program.",
+      "alt": "I plan to apply through the Strong Foundation Program.",
+      "tip": "专有名词保留原译",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_27",
+      "scene": "高中",
+      "zh": "我报了自主招生。",
+      "variants": [
+        "报了自主招生",
+        "参加了自主招生"
+      ],
+      "say": "I applied for the independent admission program.",
+      "alt": "I've applied under the independent enrollment scheme.",
+      "tip": "apply for 是申请",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_28",
+      "scene": "高中",
+      "zh": "我分数刚好压线。",
+      "variants": [
+        "刚压线",
+        "压线过的"
+      ],
+      "say": "My score just made the cutoff.",
+      "alt": "I barely met the minimum score.",
+      "tip": "cutoff 是分数线",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_29",
+      "scene": "高中",
+      "zh": "我不想复读。",
+      "variants": [
+        "不想复读",
+        "不复读了"
+      ],
+      "say": "I don't want to repeat a year.",
+      "alt": "I'd rather not retake the gaokao.",
+      "tip": "repeat a year 是复读",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_30",
+      "scene": "高中",
+      "zh": "填志愿前我们聊聊。",
+      "variants": [
+        "填志愿前聊聊",
+        "报志愿前商量下"
+      ],
+      "say": "Let's talk before we fill in the applications.",
+      "alt": "Let's discuss it before we submit our university choices.",
+      "tip": "fill in the applications 是填志愿",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_31",
+      "scene": "高中",
+      "zh": "作业多到写不完。",
+      "variants": [
+        "作业写不完",
+        "作业太多了"
+      ],
+      "say": "There's more homework than I can finish.",
+      "alt": "I have far too much homework to get through.",
+      "tip": "get through 是完成",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_32",
+      "scene": "高中",
+      "zh": "我时间总是不够用。",
+      "variants": [
+        "时间不够用",
+        "时间总不够"
+      ],
+      "say": "I never seem to have enough time.",
+      "alt": "I always seem to run out of time.",
+      "tip": "run out of time 是用完时间",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_33",
+      "scene": "高中",
+      "zh": "我得列个计划表。",
+      "variants": [
+        "列个计划",
+        "做个计划表"
+      ],
+      "say": "I need to make a schedule.",
+      "alt": "I should draw up a study plan.",
+      "tip": "draw up 是制定",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_34",
+      "scene": "高中",
+      "zh": "这周有三场考试。",
+      "variants": [
+        "一周三场考试",
+        "这周考三次"
+      ],
+      "say": "I have three exams this week.",
+      "alt": "There are three tests coming up this week.",
+      "tip": "come up 是即将到来",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_35",
+      "scene": "高中",
+      "zh": "我周末全排满了补课。",
+      "variants": [
+        "周末全是补课",
+        "周末补课排满"
+      ],
+      "say": "My weekends are packed with tutoring.",
+      "alt": "My weekends are fully booked with extra lessons.",
+      "tip": "packed with 是排满",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_36",
+      "scene": "高中",
+      "zh": "我熬夜赶作业。",
+      "variants": [
+        "熬夜赶作业",
+        "赶作业到很晚"
+      ],
+      "say": "I stayed up late to finish my homework.",
+      "alt": "I pulled an all-nighter to get my homework done.",
+      "tip": "pull an all-nighter 是通宵",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_37",
+      "scene": "高中",
+      "zh": "我每天六点起。",
+      "variants": [
+        "每天六点起床",
+        "六点就起"
+      ],
+      "say": "I get up at six every day.",
+      "alt": "I'm up at six every morning.",
+      "tip": "get up 是起床",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_38",
+      "scene": "高中",
+      "zh": "我把复习计划拖了。",
+      "variants": [
+        "复习计划拖了",
+        "计划又拖了"
+      ],
+      "say": "I put off my revision plan.",
+      "alt": "I've been putting my revision off.",
+      "tip": "put off 是拖延",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_39",
+      "scene": "高中",
+      "zh": "课间十分钟根本不够。",
+      "variants": [
+        "课间十分钟不够",
+        "十分钟不够用"
+      ],
+      "say": "Ten minutes between classes isn't enough.",
+      "alt": "A ten-minute break is far too short.",
+      "tip": "break 是课间",
+      "tags": [
+        "时间"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_40",
+      "scene": "高中",
+      "zh": "我打算早起背单词。",
+      "variants": [
+        "早起背单词",
+        "早上背单词"
+      ],
+      "say": "I'm going to get up early to memorize vocabulary.",
+      "alt": "I plan to review vocabulary first thing in the morning.",
+      "tip": "memorize 是背",
+      "tags": [
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_41",
+      "scene": "高中",
+      "zh": "老师，我能请教个问题吗？",
+      "variants": [
+        "我想请教个问题",
+        "有个问题想请教"
+      ],
+      "say": "Could I ask you a question?",
+      "alt": "Would you mind if I asked you a question?",
+      "tip": "请教用 ask 即可",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_42",
+      "scene": "高中",
+      "zh": "我这次成绩下滑了。",
+      "variants": [
+        "成绩下滑了",
+        "这次退步了"
+      ],
+      "say": "My grades have slipped recently.",
+      "alt": "My performance has gone down this time.",
+      "tip": "slip 是下滑",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_43",
+      "scene": "高中",
+      "zh": "我想申请换座位。",
+      "variants": [
+        "申请换座位",
+        "想换位置"
+      ],
+      "say": "I'd like to ask for a seat change.",
+      "alt": "I'd like to request a different seat.",
+      "tip": "request 是申请",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_44",
+      "scene": "高中",
+      "zh": "我能补交作业吗？",
+      "variants": [
+        "补交作业",
+        "作业能后交吗"
+      ],
+      "say": "Can I hand in my homework late?",
+      "alt": "May I submit my homework after the deadline?",
+      "tip": "hand in 是交",
+      "tags": [
+        "作业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_45",
+      "scene": "高中",
+      "zh": "老师，我想请两天假。",
+      "variants": [
+        "请两天假",
+        "想请假两天"
+      ],
+      "say": "I'd like to ask for two days off.",
+      "alt": "I'd like to request two days' leave.",
+      "tip": "ask for leave 是请假",
+      "tags": [
+        "请假"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_46",
+      "scene": "高中",
+      "zh": "您有空帮我看看作文吗？",
+      "variants": [
+        "帮我看看作文",
+        "作文能帮我看看吗"
+      ],
+      "say": "Could you look over my essay when you have time?",
+      "alt": "Would you mind reviewing my essay when you're free?",
+      "tip": "look over 是过目",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_47",
+      "scene": "高中",
+      "zh": "我想参加竞赛辅导。",
+      "variants": [
+        "参加竞赛辅导",
+        "想上竞赛课"
+      ],
+      "say": "I'd like to join the competition training.",
+      "alt": "I want to take part in the contest preparation course.",
+      "tip": "take part in 是参加",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_48",
+      "scene": "高中",
+      "zh": "老师，我这次没考好。",
+      "variants": [
+        "这次没考好",
+        "考得不好"
+      ],
+      "say": "I didn't do well on this exam.",
+      "alt": "I'm not satisfied with my performance on this exam.",
+      "tip": "do well on 是表现好",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_49",
+      "scene": "高中",
+      "zh": "您能给我一些建议吗？",
+      "variants": [
+        "给点建议",
+        "有什么建议吗"
+      ],
+      "say": "Could you give me some advice?",
+      "alt": "I'd appreciate some advice from you.",
+      "tip": "advice 不可数",
+      "tags": [
+        "师生"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_50",
+      "scene": "高中",
+      "zh": "我想争取一下推荐名额。",
+      "variants": [
+        "争取推荐名额",
+        "想拿推荐"
+      ],
+      "say": "I'd like to compete for the recommendation spot.",
+      "alt": "I'd like to try for the recommendation quota.",
+      "tip": "compete for 是争取",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_51",
+      "scene": "高中",
+      "zh": "宿舍几点熄灯？",
+      "variants": [
+        "几点熄灯",
+        "熄灯时间"
+      ],
+      "say": "What time are lights out in the dorm?",
+      "alt": "When do the dormitory lights go out?",
+      "tip": "lights out 是熄灯",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_52",
+      "scene": "高中",
+      "zh": "我室友打呼噜。",
+      "variants": [
+        "室友打呼",
+        "舍友打呼噜"
+      ],
+      "say": "My roommate snores.",
+      "alt": "My roommate keeps me awake with his snoring.",
+      "tip": "snore 是打呼",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_53",
+      "scene": "高中",
+      "zh": "我忘带宿舍钥匙了。",
+      "variants": [
+        "忘带宿舍钥匙",
+        "钥匙落宿舍了"
+      ],
+      "say": "I forgot my dorm key.",
+      "alt": "I left my dorm key behind.",
+      "tip": "leave behind 是落下",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_54",
+      "scene": "高中",
+      "zh": "食堂周末开吗？",
+      "variants": [
+        "周末食堂开吗",
+        "食堂周末营业吗"
+      ],
+      "say": "Is the cafeteria open on weekends?",
+      "alt": "Does the cafeteria operate on weekends?",
+      "tip": "operate 是营业",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_55",
+      "scene": "高中",
+      "zh": "热水只有晚上有。",
+      "variants": [
+        "晚上才有热水",
+        "热水晚上供应"
+      ],
+      "say": "Hot water is only available in the evening.",
+      "alt": "Hot water is only supplied in the evening.",
+      "tip": "available 是可获得",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_56",
+      "scene": "高中",
+      "zh": "我们宿舍被扣分了。",
+      "variants": [
+        "宿舍被扣分",
+        "我们宿舍扣了分"
+      ],
+      "say": "Our dorm lost points in the inspection.",
+      "alt": "Our dorm was marked down during the check.",
+      "tip": "inspection 是检查",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_57",
+      "scene": "高中",
+      "zh": "你能借我充电宝吗？",
+      "variants": [
+        "借我充电宝",
+        "充电宝借我用"
+      ],
+      "say": "Can I borrow your power bank?",
+      "alt": "Could I use your portable charger for a bit?",
+      "tip": "power bank 是充电宝",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_58",
+      "scene": "高中",
+      "zh": "熄灯后别说话了。",
+      "variants": [
+        "熄灯别说话",
+        "熄灯后小声点"
+      ],
+      "say": "Keep quiet after lights out.",
+      "alt": "Please stop talking once the lights are out.",
+      "tip": "lights out 后是 after",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_59",
+      "scene": "高中",
+      "zh": "我想换到上铺。",
+      "variants": [
+        "换到上铺",
+        "想睡上铺"
+      ],
+      "say": "I want to switch to the top bunk.",
+      "alt": "I'd like to move to the upper bunk.",
+      "tip": "bunk 是床铺",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_60",
+      "scene": "高中",
+      "zh": "周末能回家吗？",
+      "variants": [
+        "周末回家吗",
+        "这周末能回吗"
+      ],
+      "say": "Can we go home this weekend?",
+      "alt": "Are we allowed to go home this weekend?",
+      "tip": "be allowed to 是获准",
+      "tags": [
+        "住校"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_61",
+      "scene": "高中",
+      "zh": "我进了物理竞赛省队。",
+      "variants": [
+        "进省队了",
+        "物理竞赛省队"
+      ],
+      "say": "I made the provincial physics team.",
+      "alt": "I was selected for the provincial physics competition team.",
+      "tip": "make the team 是入选",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_62",
+      "scene": "高中",
+      "zh": "竞赛和高考怎么平衡？",
+      "variants": [
+        "竞赛高考怎么平衡",
+        "怎么兼顾竞赛"
+      ],
+      "say": "How do you balance competitions and the gaokao?",
+      "alt": "How do you strike a balance between contests and the gaokao?",
+      "tip": "strike a balance 是平衡",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_63",
+      "scene": "高中",
+      "zh": "我每天训练两小时。",
+      "variants": [
+        "每天练两小时",
+        "一天练两小时"
+      ],
+      "say": "I train two hours a day.",
+      "alt": "I put in two hours of training every day.",
+      "tip": "put in 是投入",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_64",
+      "scene": "高中",
+      "zh": "我报了英语演讲比赛。",
+      "variants": [
+        "报了英语演讲",
+        "参加英语演讲"
+      ],
+      "say": "I signed up for the English speech contest.",
+      "alt": "I entered the English speech competition.",
+      "tip": "speech contest 是演讲比赛",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_65",
+      "scene": "高中",
+      "zh": "这次比赛我拿了一等奖。",
+      "variants": [
+        "拿了一等奖",
+        "得了一等奖"
+      ],
+      "say": "I won first prize in the contest.",
+      "alt": "I was awarded first prize in the competition.",
+      "tip": "first prize 是一等奖",
+      "tags": [
+        "竞赛"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_66",
+      "scene": "高中",
+      "zh": "我负责这次活动的策划。",
+      "variants": [
+        "负责活动策划",
+        "这次活动我策划"
+      ],
+      "say": "I'm in charge of planning this event.",
+      "alt": "I'm responsible for organizing this event.",
+      "tip": "in charge of 是负责",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_67",
+      "scene": "高中",
+      "zh": "学生会招新了。",
+      "variants": [
+        "学生会招新",
+        "学生会纳新"
+      ],
+      "say": "The student union is recruiting.",
+      "alt": "The student council is looking for new members.",
+      "tip": "recruit 是招新",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_68",
+      "scene": "高中",
+      "zh": "我在准备辩论赛。",
+      "variants": [
+        "准备辩论赛",
+        "备赛辩论"
+      ],
+      "say": "I'm preparing for a debate.",
+      "alt": "I'm getting ready for the debate competition.",
+      "tip": "prepare for 是为…准备",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_69",
+      "scene": "高中",
+      "zh": "志愿者活动算学分吗？",
+      "variants": [
+        "志愿活动算学分吗",
+        "志愿时长算学分"
+      ],
+      "say": "Do volunteer activities count for credits?",
+      "alt": "Are volunteer hours counted toward credits?",
+      "tip": "count for 是计入",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_70",
+      "scene": "高中",
+      "zh": "我没时间参加社团了。",
+      "variants": [
+        "没时间参加社团",
+        "社团顾不上了"
+      ],
+      "say": "I don't have time for clubs anymore.",
+      "alt": "I can't spare the time for club activities anymore.",
+      "tip": "spare time 是腾出时间",
+      "tags": [
+        "活动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_71",
+      "scene": "高中",
+      "zh": "我妈总拿我和别人比。",
+      "variants": [
+        "总拿我跟别人比",
+        "老拿我比较"
+      ],
+      "say": "My mom keeps comparing me with others.",
+      "alt": "My mother is always measuring me against other kids.",
+      "tip": "measure against 是拿…比",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_72",
+      "scene": "高中",
+      "zh": "我爸不同意我学艺术。",
+      "variants": [
+        "我爸不同意学艺术",
+        "家里反对学艺术"
+      ],
+      "say": "My dad doesn't approve of me studying art.",
+      "alt": "My father is against my studying art.",
+      "tip": "approve of 是赞成",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_73",
+      "scene": "高中",
+      "zh": "他们不理解我。",
+      "variants": [
+        "没人理解我",
+        "家里不理解我"
+      ],
+      "say": "They don't get me.",
+      "alt": "They just don't understand where I'm coming from.",
+      "tip": "get sb 是理解某人",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_74",
+      "scene": "高中",
+      "zh": "我想跟他们好好谈谈。",
+      "variants": [
+        "想好好谈谈",
+        "得跟他们谈谈"
+      ],
+      "say": "I want to have a proper talk with them.",
+      "alt": "I'd like to sit down and have a serious conversation with them.",
+      "tip": "have a talk with 是谈话",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_75",
+      "scene": "高中",
+      "zh": "他们只关心我的分数。",
+      "variants": [
+        "只关心分数",
+        "眼里只有分数"
+      ],
+      "say": "All they care about is my grades.",
+      "alt": "My grades are the only thing they seem to care about.",
+      "tip": "care about 是在乎",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_76",
+      "scene": "高中",
+      "zh": "我不想让他们失望。",
+      "variants": [
+        "不想让他们失望",
+        "怕他们失望"
+      ],
+      "say": "I don't want to let them down.",
+      "alt": "I don't want to disappoint them.",
+      "tip": "let sb down 是让人失望",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_77",
+      "scene": "高中",
+      "zh": "家里希望我留在本地。",
+      "variants": [
+        "家里想让我留本地",
+        "爸妈想我留本地"
+      ],
+      "say": "My family wants me to stay local.",
+      "alt": "My family would prefer me to stay in town.",
+      "tip": "stay local 是留本地",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_78",
+      "scene": "高中",
+      "zh": "我想先工作再考研。",
+      "variants": [
+        "先工作再考研",
+        "工作后再考研"
+      ],
+      "say": "I want to work before going to grad school.",
+      "alt": "I'd like to gain some work experience before pursuing a master's degree.",
+      "tip": "grad school 是研究生院",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_79",
+      "scene": "高中",
+      "zh": "我打算出国留学。",
+      "variants": [
+        "想出国留学",
+        "准备出国读书"
+      ],
+      "say": "I'm planning to study abroad.",
+      "alt": "I intend to pursue my studies overseas.",
+      "tip": "study abroad 是留学",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_80",
+      "scene": "高中",
+      "zh": "我对未来挺迷茫的。",
+      "variants": [
+        "对未来迷茫",
+        "不知道以后干嘛"
+      ],
+      "say": "I'm not sure what I want for the future.",
+      "alt": "I feel lost about my future.",
+      "tip": "feel lost 是迷茫",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_81",
+      "scene": "高中",
+      "zh": "我想做一名老师。",
+      "variants": [
+        "想当老师",
+        "以后当老师"
+      ],
+      "say": "I want to be a teacher.",
+      "alt": "I'd like to become a teacher.",
+      "tip": "be a teacher 是当老师",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_82",
+      "scene": "高中",
+      "zh": "我还没想好以后做什么。",
+      "variants": [
+        "没想好以后做什么",
+        "以后干嘛还没想好"
+      ],
+      "say": "I haven't figured out what I want to do yet.",
+      "alt": "I haven't decided on a career path yet.",
+      "tip": "figure out 是想清楚",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_83",
+      "scene": "高中",
+      "zh": "我想过gap一年。",
+      "variants": [
+        "想gap一年",
+        "间隔年"
+      ],
+      "say": "I'm thinking about taking a gap year.",
+      "alt": "I'm considering taking a year off.",
+      "tip": "gap year 是间隔年",
+      "tags": [
+        "规划"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_84",
+      "scene": "高中",
+      "zh": "我妈说等我考完再说。",
+      "variants": [
+        "考完再说",
+        "等考完再谈"
+      ],
+      "say": "My mom says we'll talk after the exams.",
+      "alt": "My mom wants to wait until the exams are over to discuss it.",
+      "tip": "wait until 是等到",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "senior_85",
+      "scene": "高中",
+      "zh": "谢谢你们一直支持我。",
+      "variants": [
+        "谢谢一直支持我",
+        "感谢你们支持我"
+      ],
+      "say": "Thanks for always supporting me.",
+      "alt": "I'm grateful for your constant support.",
+      "tip": "be grateful for 是感激",
+      "tags": [
+        "家庭"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_01",
+      "scene": "大学",
+      "zh": "选课系统又崩了。",
+      "variants": [
+        "选课系统崩了",
+        "系统又崩了"
+      ],
+      "say": "The course registration system went down again.",
+      "alt": "The course selection system crashed again.",
+      "tip": "go down 是系统宕机",
+      "tags": [
+        "选课"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_02",
+      "scene": "大学",
+      "zh": "我抢到那门课了。",
+      "variants": [
+        "抢到课了",
+        "那门课抢到了"
+      ],
+      "say": "I got into that class.",
+      "alt": "I managed to grab a spot in that course.",
+      "tip": "get into a class 是选上",
+      "tags": [
+        "选课"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_03",
+      "scene": "大学",
+      "zh": "这门课太难抢了。",
+      "variants": [
+        "课太难抢",
+        "根本抢不到"
+      ],
+      "say": "That class fills up so fast.",
+      "alt": "It's really hard to get a spot in this course.",
+      "tip": "fill up 是名额满了",
+      "tags": [
+        "选课"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_04",
+      "scene": "大学",
+      "zh": "我想退掉这门选修课。",
+      "variants": [
+        "想退选修课",
+        "退掉这门课"
+      ],
+      "say": "I want to drop this elective.",
+      "alt": "I'd like to withdraw from this elective.",
+      "tip": "drop a course 是退课",
+      "tags": [
+        "选课"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_05",
+      "scene": "大学",
+      "zh": "你绩点多少？",
+      "variants": [
+        "绩点多少",
+        "你GPA多少"
+      ],
+      "say": "What's your GPA?",
+      "alt": "What is your grade point average?",
+      "tip": "GPA 就是绩点",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_06",
+      "scene": "大学",
+      "zh": "这门课我挂了。",
+      "variants": [
+        "这课挂了",
+        "这门挂了"
+      ],
+      "say": "I failed this course.",
+      "alt": "I didn't pass this course.",
+      "tip": "fail a course 是挂科",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_07",
+      "scene": "大学",
+      "zh": "我要补考。",
+      "variants": [
+        "得补考",
+        "要参加补考"
+      ],
+      "say": "I have to retake the exam.",
+      "alt": "I need to sit for a makeup exam.",
+      "tip": "makeup exam 是补考",
+      "tags": [
+        "考试"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_08",
+      "scene": "大学",
+      "zh": "我明年得重修这门课。",
+      "variants": [
+        "要重修",
+        "得重修这门课"
+      ],
+      "say": "I'll have to retake this course next year.",
+      "alt": "I need to repeat this course next year.",
+      "tip": "repeat a course 是重修",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_09",
+      "scene": "大学",
+      "zh": "我拿了国家奖学金。",
+      "variants": [
+        "拿了国奖",
+        "得了国家奖学金"
+      ],
+      "say": "I got the national scholarship.",
+      "alt": "I was awarded a national scholarship.",
+      "tip": "scholarship 是奖学金",
+      "tags": [
+        "荣誉"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_10",
+      "scene": "大学",
+      "zh": "我想转专业。",
+      "variants": [
+        "想转专业",
+        "准备转专业"
+      ],
+      "say": "I want to change my major.",
+      "alt": "I'm thinking about switching majors.",
+      "tip": "switch majors 是转专业",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_11",
+      "scene": "大学",
+      "zh": "我报了个双学位。",
+      "variants": [
+        "修双学位",
+        "报了双学位"
+      ],
+      "say": "I signed up for a double degree.",
+      "alt": "I'm doing a double degree program.",
+      "tip": "double degree 是双学位",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_12",
+      "scene": "大学",
+      "zh": "这门是公选课还是必修？",
+      "variants": [
+        "公选还是必修",
+        "这是必修吗"
+      ],
+      "say": "Is this an elective or a required course?",
+      "alt": "Is this a general elective or a compulsory course?",
+      "tip": "required course 是必修",
+      "tags": [
+        "选课"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_13",
+      "scene": "大学",
+      "zh": "学分够毕业吗？",
+      "variants": [
+        "学分够吗",
+        "够毕业学分吗"
+      ],
+      "say": "Do I have enough credits to graduate?",
+      "alt": "Have I earned enough credits for graduation?",
+      "tip": "credits 是学分",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_14",
+      "scene": "大学",
+      "zh": "这学期课表太满了。",
+      "variants": [
+        "课表太满",
+        "这学期课太多"
+      ],
+      "say": "My schedule is packed this semester.",
+      "alt": "I have a really heavy course load this semester.",
+      "tip": "course load 是课业负担",
+      "tags": [
+        "学业"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_15",
+      "scene": "大学",
+      "zh": "期末周图书馆没座。",
+      "variants": [
+        "图书馆没座",
+        "期末图书馆没位置"
+      ],
+      "say": "The library is full during finals week.",
+      "alt": "There are no seats left in the library during exam week.",
+      "tip": "finals week 是期末周",
+      "tags": [
+        "图书馆"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_16",
+      "scene": "大学",
+      "zh": "你四级过了吗？",
+      "variants": [
+        "四级过了没",
+        "过四级了吗"
+      ],
+      "say": "Did you pass the CET-4?",
+      "alt": "Have you passed the College English Test Band 4?",
+      "tip": "CET-4 是四级",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_17",
+      "scene": "大学",
+      "zh": "我六级差两分没过。",
+      "variants": [
+        "六级差两分",
+        "六级没过"
+      ],
+      "say": "I missed the CET-6 by two points.",
+      "alt": "I fell two points short of passing the CET-6.",
+      "tip": "fall short of 是差一点",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_18",
+      "scene": "大学",
+      "zh": "我想刷一下分。",
+      "variants": [
+        "想刷分",
+        "再考一次刷分"
+      ],
+      "say": "I want to retake it to improve my score.",
+      "alt": "I'd like to retake the test for a higher score.",
+      "tip": "retake 是重考",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_19",
+      "scene": "大学",
+      "zh": "下周考四级口语。",
+      "variants": [
+        "下周考口语",
+        "四级口语下周"
+      ],
+      "say": "I have the CET-4 speaking test next week.",
+      "alt": "The CET-4 oral test is next week.",
+      "tip": "speaking test 是口语考试",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_20",
+      "scene": "大学",
+      "zh": "听力我完全跟不上。",
+      "variants": [
+        "听力跟不上",
+        "听力完全不会"
+      ],
+      "say": "I can't keep up with the listening at all.",
+      "alt": "The listening section goes way over my head.",
+      "tip": "keep up with 是跟上",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_21",
+      "scene": "大学",
+      "zh": "出分了，快查。",
+      "variants": [
+        "出分了",
+        "成绩出来了"
+      ],
+      "say": "Scores are out, check quickly.",
+      "alt": "The results are out—go check them.",
+      "tip": "scores are out 是出分",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_22",
+      "scene": "大学",
+      "zh": "作文我跑题了。",
+      "variants": [
+        "作文跑题",
+        "写跑题了"
+      ],
+      "say": "I went off topic in the essay.",
+      "alt": "My essay was off topic.",
+      "tip": "off topic 是跑题",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_23",
+      "scene": "大学",
+      "zh": "这次阅读特别难。",
+      "variants": [
+        "阅读特别难",
+        "这次阅读好难"
+      ],
+      "say": "The reading section was really hard this time.",
+      "alt": "The reading part was especially difficult.",
+      "tip": "reading section 是阅读部分",
+      "tags": [
+        "英语"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_24",
+      "scene": "大学",
+      "zh": "宿舍晚上断网吗？",
+      "variants": [
+        "晚上断网吗",
+        "宿舍断网吗"
+      ],
+      "say": "Is the internet cut off at night in the dorm?",
+      "alt": "Does the dorm lose internet at night?",
+      "tip": "cut off 是切断",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_25",
+      "scene": "大学",
+      "zh": "我室友老是半夜回来。",
+      "variants": [
+        "室友半夜回来",
+        "室友总晚归"
+      ],
+      "say": "My roommate keeps coming back at midnight.",
+      "alt": "My roommate often comes back in the middle of the night.",
+      "tip": "come back at midnight 是半夜回",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_26",
+      "scene": "大学",
+      "zh": "洗衣机又坏了。",
+      "variants": [
+        "洗衣机坏了",
+        "洗衣机又不行了"
+      ],
+      "say": "The washing machine is broken again.",
+      "alt": "The washing machine has broken down again.",
+      "tip": "break down 是坏掉",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_27",
+      "scene": "大学",
+      "zh": "空调能开吗？",
+      "variants": [
+        "能开空调吗",
+        "开下空调"
+      ],
+      "say": "Can we turn on the AC?",
+      "alt": "Is it okay to turn on the air conditioner?",
+      "tip": "AC 是空调",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_28",
+      "scene": "大学",
+      "zh": "热水又停了。",
+      "variants": [
+        "又没热水了",
+        "热水没了"
+      ],
+      "say": "The hot water is out again.",
+      "alt": "There's no hot water again.",
+      "tip": "be out 是停了",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_29",
+      "scene": "大学",
+      "zh": "我快递到了，帮我拿一下。",
+      "variants": [
+        "帮我拿快递",
+        "帮我取个快递"
+      ],
+      "say": "My package arrived; can you pick it up for me?",
+      "alt": "Could you grab my delivery for me?",
+      "tip": "pick up a package 是取快递",
+      "tags": [
+        "生活"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_30",
+      "scene": "大学",
+      "zh": "门禁几点？",
+      "variants": [
+        "宿舍几点关",
+        "门禁时间几点"
+      ],
+      "say": "What time does the dorm close?",
+      "alt": "When is the curfew?",
+      "tip": "curfew 是门禁",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_31",
+      "scene": "大学",
+      "zh": "我们宿舍要查寝。",
+      "variants": [
+        "要查寝了",
+        "查宿舍"
+      ],
+      "say": "We have a dorm inspection coming up.",
+      "alt": "Our dorm is getting inspected.",
+      "tip": "inspection 是检查",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_32",
+      "scene": "大学",
+      "zh": "我想搬出去住。",
+      "variants": [
+        "想搬出去",
+        "准备校外租房"
+      ],
+      "say": "I want to move off campus.",
+      "alt": "I'm thinking about renting a place off campus.",
+      "tip": "off campus 是校外",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_33",
+      "scene": "大学",
+      "zh": "我们宿舍关系挺一般。",
+      "variants": [
+        "宿舍关系一般",
+        "和室友关系淡"
+      ],
+      "say": "My roommates and I aren't that close.",
+      "alt": "My relationship with my roommates is just so-so.",
+      "tip": "so-so 是一般",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_34",
+      "scene": "大学",
+      "zh": "楼上特别吵。",
+      "variants": [
+        "楼上太吵",
+        "楼上很闹"
+      ],
+      "say": "The people upstairs are really loud.",
+      "alt": "It's really noisy upstairs.",
+      "tip": "upstairs 是楼上",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_35",
+      "scene": "大学",
+      "zh": "宿舍群又吵起来了。",
+      "variants": [
+        "宿舍群吵起来了",
+        "群里又吵了"
+      ],
+      "say": "The dorm group chat is blowing up again.",
+      "alt": "Things got heated in the dorm group chat again.",
+      "tip": "blow up 是群聊炸锅",
+      "tags": [
+        "宿舍"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_36",
+      "scene": "大学",
+      "zh": "食堂这菜太难吃了。",
+      "variants": [
+        "食堂菜难吃",
+        "食堂饭太难吃"
+      ],
+      "say": "The food in the cafeteria is terrible.",
+      "alt": "The cafeteria food is pretty bad.",
+      "tip": "cafeteria 是食堂",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_37",
+      "scene": "大学",
+      "zh": "我们点外卖吧。",
+      "variants": [
+        "点外卖吧",
+        "叫外卖吧"
+      ],
+      "say": "Let's order takeout.",
+      "alt": "Let's get delivery.",
+      "tip": "order takeout 是点外卖",
+      "tags": [
+        "食堂"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_38",
+      "scene": "大学",
+      "zh": "我校园卡丢了。",
+      "variants": [
+        "校园卡丢了",
+        "校园卡不见了"
+      ],
+      "say": "I lost my campus card.",
+      "alt": "My campus card is missing.",
+      "tip": "campus card 是校园卡",
+      "tags": [
+        "生活"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_39",
+      "scene": "大学",
+      "zh": "校车几点一班？",
+      "variants": [
+        "校车多久一班",
+        "校车几点"
+      ],
+      "say": "How often does the campus shuttle run?",
+      "alt": "When is the next campus bus?",
+      "tip": "shuttle 是校车",
+      "tags": [
+        "出行"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_40",
+      "scene": "大学",
+      "zh": "自习室全被占了。",
+      "variants": [
+        "自习室没座",
+        "自习室满了"
+      ],
+      "say": "All the study rooms are taken.",
+      "alt": "Every seat in the study room is occupied.",
+      "tip": "occupied 是占着",
+      "tags": [
+        "学习"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_41",
+      "scene": "大学",
+      "zh": "图书馆几点闭馆？",
+      "variants": [
+        "图书馆几点关",
+        "图书馆关门时间"
+      ],
+      "say": "What time does the library close?",
+      "alt": "When does the library shut?",
+      "tip": "close 是闭馆",
+      "tags": [
+        "图书馆"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_42",
+      "scene": "大学",
+      "zh": "校园网又断了。",
+      "variants": [
+        "校园网断了",
+        "校园网又不行了"
+      ],
+      "say": "The campus network is down again.",
+      "alt": "The campus internet went down again.",
+      "tip": "be down 是断网",
+      "tags": [
+        "网络"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_43",
+      "scene": "大学",
+      "zh": "体育馆要预约吗？",
+      "variants": [
+        "要预约体育馆吗",
+        "体育馆用预约吗"
+      ],
+      "say": "Do I need to book the gym?",
+      "alt": "Do we have to reserve the gym?",
+      "tip": "reserve 是预约",
+      "tags": [
+        "运动"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_44",
+      "scene": "大学",
+      "zh": "我投了三十份简历。",
+      "variants": [
+        "投了三十份简历",
+        "投了好多简历"
+      ],
+      "say": "I sent out thirty resumes.",
+      "alt": "I submitted around thirty applications.",
+      "tip": "resume 是简历",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_45",
+      "scene": "大学",
+      "zh": "我拿到实习offer了。",
+      "variants": [
+        "拿到实习offer",
+        "实习offer来了"
+      ],
+      "say": "I got an internship offer.",
+      "alt": "I received an offer for an internship.",
+      "tip": "offer 直接说即可",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_46",
+      "scene": "大学",
+      "zh": "明天有个面试。",
+      "variants": [
+        "明天面试",
+        "明天有个面"
+      ],
+      "say": "I have an interview tomorrow.",
+      "alt": "There's an interview scheduled for tomorrow.",
+      "tip": "interview 是面试",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_47",
+      "scene": "大学",
+      "zh": "秋招什么时候开始？",
+      "variants": [
+        "秋招啥时候开始",
+        "秋招几月"
+      ],
+      "say": "When does the fall recruitment season start?",
+      "alt": "When does autumn hiring begin?",
+      "tip": "秋招是 autumn recruitment",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_48",
+      "scene": "大学",
+      "zh": "你有内推吗？",
+      "variants": [
+        "能内推吗",
+        "有内推名额吗"
+      ],
+      "say": "Do you have a referral?",
+      "alt": "Could you refer me?",
+      "tip": "referral 是内推",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_49",
+      "scene": "大学",
+      "zh": "帮我看下简历。",
+      "variants": [
+        "看看我的简历",
+        "帮我改改简历"
+      ],
+      "say": "Can you look over my resume?",
+      "alt": "Could you give my resume a once-over?",
+      "tip": "look over 是过一眼",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_50",
+      "scene": "大学",
+      "zh": "群面我插不上话。",
+      "variants": [
+        "群面插不上话",
+        "群面说不上话"
+      ],
+      "say": "I couldn't get a word in during the group interview.",
+      "alt": "I barely got a chance to speak in the group discussion.",
+      "tip": "get a word in 是插话",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_51",
+      "scene": "大学",
+      "zh": "实习能转正吗？",
+      "variants": [
+        "实习能转正",
+        "转正机会大吗"
+      ],
+      "say": "Can interns get a full-time offer?",
+      "alt": "Is there a chance to convert the internship into a full-time role?",
+      "tip": "convert 是转正",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_52",
+      "scene": "大学",
+      "zh": "我签了三方。",
+      "variants": [
+        "签了三方",
+        "三方签了"
+      ],
+      "say": "I signed the tripartite agreement.",
+      "alt": "I've signed the three-party employment agreement.",
+      "tip": "三方协议常用 tripartite agreement",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_53",
+      "scene": "大学",
+      "zh": "宣讲会几点？",
+      "variants": [
+        "宣讲会什么时候",
+        "几点宣讲会"
+      ],
+      "say": "What time is the info session?",
+      "alt": "When is the campus talk?",
+      "tip": "info session 是宣讲会",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_54",
+      "scene": "大学",
+      "zh": "面试挂了。",
+      "variants": [
+        "面试没过",
+        "面试失败了"
+      ],
+      "say": "I bombed the interview.",
+      "alt": "I failed the interview.",
+      "tip": "bomb 是搞砸",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_55",
+      "scene": "大学",
+      "zh": "春招还有机会吗？",
+      "variants": [
+        "春招还有戏吗",
+        "春招来得及吗"
+      ],
+      "say": "Are there still chances in the spring recruitment?",
+      "alt": "Is there still a shot during spring hiring?",
+      "tip": "春招是 spring recruitment",
+      "tags": [
+        "求职"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_56",
+      "scene": "大学",
+      "zh": "我准备考研。",
+      "variants": [
+        "我要考研",
+        "在准备考研"
+      ],
+      "say": "I'm preparing for the postgraduate entrance exam.",
+      "alt": "I'm studying for the graduate entrance exam.",
+      "tip": "考研是 postgraduate entrance exam",
+      "tags": [
+        "考研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_57",
+      "scene": "大学",
+      "zh": "保研名额下来了吗？",
+      "variants": [
+        "保研名额出来了吗",
+        "保研名单出了吗"
+      ],
+      "say": "Are the recommendation quotas out?",
+      "alt": "Have the grad school recommendation spots been announced?",
+      "tip": "保研是 recommendation",
+      "tags": [
+        "升学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_58",
+      "scene": "大学",
+      "zh": "我进复试了。",
+      "variants": [
+        "进复试了",
+        "复试进了"
+      ],
+      "say": "I made it to the second round.",
+      "alt": "I got into the interview stage.",
+      "tip": "second round 是复试",
+      "tags": [
+        "考研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_59",
+      "scene": "大学",
+      "zh": "我被调剂了。",
+      "variants": [
+        "调剂了",
+        "被调剂了"
+      ],
+      "say": "I got reassigned to another program.",
+      "alt": "I was transferred through the adjustment process.",
+      "tip": "调剂是 adjustment",
+      "tags": [
+        "考研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_60",
+      "scene": "大学",
+      "zh": "我在准备雅思。",
+      "variants": [
+        "准备雅思",
+        "在学雅思"
+      ],
+      "say": "I'm preparing for IELTS.",
+      "alt": "I'm getting ready for the IELTS exam.",
+      "tip": "IELTS 是雅思",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_61",
+      "scene": "大学",
+      "zh": "托福考了两次。",
+      "variants": [
+        "托福考两次",
+        "考了两次托福"
+      ],
+      "say": "I've taken the TOEFL twice.",
+      "alt": "I sat the TOEFL twice.",
+      "tip": "sit an exam 是参加考试",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_62",
+      "scene": "大学",
+      "zh": "推荐信找谁写？",
+      "variants": [
+        "推荐信找谁",
+        "谁能写推荐信"
+      ],
+      "say": "Who should write my recommendation letter?",
+      "alt": "Who can write me a recommendation?",
+      "tip": "recommendation letter 是推荐信",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_63",
+      "scene": "大学",
+      "zh": "我在改个人陈述。",
+      "variants": [
+        "改个人陈述",
+        "个人陈述还没改完"
+      ],
+      "say": "I'm revising my personal statement.",
+      "alt": "I'm working on my statement of purpose.",
+      "tip": "statement of purpose 是个人陈述",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_64",
+      "scene": "大学",
+      "zh": "我申了五所学校。",
+      "variants": [
+        "申了五所",
+        "投了五所学校"
+      ],
+      "say": "I applied to five schools.",
+      "alt": "I sent applications to five universities.",
+      "tip": "apply to 是申请",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_65",
+      "scene": "大学",
+      "zh": "我想先工作一年再申请。",
+      "variants": [
+        "工作一年再申请",
+        "先工作再申"
+      ],
+      "say": "I want to work for a year before applying.",
+      "alt": "I'd like to gain a year of work experience before applying.",
+      "tip": "before + doing 表先后",
+      "tags": [
+        "留学"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_66",
+      "scene": "大学",
+      "zh": "导师让我先看论文。",
+      "variants": [
+        "让我先看论文",
+        "导师让看论文"
+      ],
+      "say": "My supervisor wants me to read some papers first.",
+      "alt": "My advisor asked me to go through some papers.",
+      "tip": "supervisor 是导师",
+      "tags": [
+        "科研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_67",
+      "scene": "大学",
+      "zh": "复试要准备什么？",
+      "variants": [
+        "复试准备什么",
+        "复试考啥"
+      ],
+      "say": "What should I prepare for the second-round interview?",
+      "alt": "What do I need to prepare for the retest?",
+      "tip": "retest 是复试",
+      "tags": [
+        "考研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_68",
+      "scene": "大学",
+      "zh": "我想请李老师做我的导师。",
+      "variants": [
+        "请李老师做导师",
+        "想找李老师当导师"
+      ],
+      "say": "I'd like Professor Li to be my supervisor.",
+      "alt": "I'm hoping to have Professor Li as my advisor.",
+      "tip": "supervisor 与 advisor 都指导师",
+      "tags": [
+        "科研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_69",
+      "scene": "大学",
+      "zh": "下周开题。",
+      "variants": [
+        "下周开题答辩",
+        "开题在下周"
+      ],
+      "say": "My proposal defense is next week.",
+      "alt": "I have my thesis proposal next week.",
+      "tip": "proposal defense 是开题",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_70",
+      "scene": "大学",
+      "zh": "查重率太高了。",
+      "variants": [
+        "查重太高",
+        "重复率太高"
+      ],
+      "say": "The similarity score is too high.",
+      "alt": "The plagiarism check came back too high.",
+      "tip": "查重用 similarity / plagiarism check",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_71",
+      "scene": "大学",
+      "zh": "论文要送外审了。",
+      "variants": [
+        "要送外审了",
+        "论文送外审"
+      ],
+      "say": "The thesis is going out for external review.",
+      "alt": "My thesis is being sent for external review.",
+      "tip": "external review 是外审",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_72",
+      "scene": "大学",
+      "zh": "组会轮到我汇报。",
+      "variants": [
+        "轮到我汇报",
+        "组会该我讲"
+      ],
+      "say": "It's my turn to present at the group meeting.",
+      "alt": "I'm presenting at the lab meeting this week.",
+      "tip": "group meeting 是组会",
+      "tags": [
+        "科研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_73",
+      "scene": "大学",
+      "zh": "数据跑不出来。",
+      "variants": [
+        "数据出不来",
+        "结果跑不出来"
+      ],
+      "say": "I can't get the data to work.",
+      "alt": "The experiment results won't come out.",
+      "tip": "get sth to work 是跑通",
+      "tags": [
+        "科研"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_74",
+      "scene": "大学",
+      "zh": "我投了一篇论文。",
+      "variants": [
+        "投了篇论文",
+        "论文投出去了"
+      ],
+      "say": "I submitted a paper.",
+      "alt": "I've submitted an article for publication.",
+      "tip": "submit a paper 是投稿",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_75",
+      "scene": "大学",
+      "zh": "审稿意见回来了。",
+      "variants": [
+        "收到审稿意见了",
+        "评审意见回来了"
+      ],
+      "say": "The reviewer comments are back.",
+      "alt": "The peer review comments came in.",
+      "tip": "peer review 是同行评审",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_76",
+      "scene": "大学",
+      "zh": "我可能要延毕。",
+      "variants": [
+        "可能延毕",
+        "要延期毕业"
+      ],
+      "say": "I might have to delay graduation.",
+      "alt": "I may need to postpone my graduation.",
+      "tip": "delay graduation 是延毕",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_77",
+      "scene": "大学",
+      "zh": "致谢我还没写。",
+      "variants": [
+        "致谢还没写",
+        "还没写致谢"
+      ],
+      "say": "I haven't written the acknowledgements yet.",
+      "alt": "I still need to write the acknowledgments.",
+      "tip": "acknowledgements 是致谢",
+      "tags": [
+        "论文"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_78",
+      "scene": "大学",
+      "zh": "加个微信吧。",
+      "variants": [
+        "加下微信",
+        "微信加一下"
+      ],
+      "say": "Let's add each other on WeChat.",
+      "alt": "Why don't we connect on WeChat?",
+      "tip": "connect on WeChat 更客气",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_79",
+      "scene": "大学",
+      "zh": "周末一起吃个饭？",
+      "variants": [
+        "周末吃个饭",
+        "周末一起吃吗"
+      ],
+      "say": "Want to grab a meal this weekend?",
+      "alt": "Shall we get dinner this weekend?",
+      "tip": "grab a meal 是随便吃一顿",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_80",
+      "scene": "大学",
+      "zh": "这顿我请。",
+      "variants": [
+        "我请客",
+        "这顿算我的"
+      ],
+      "say": "It's on me.",
+      "alt": "This one's my treat.",
+      "tip": "it's on me 是算我的",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_81",
+      "scene": "大学",
+      "zh": "我们AA吧。",
+      "variants": [
+        "AA吧",
+        "我们平摊吧"
+      ],
+      "say": "Let's split the bill.",
+      "alt": "Let's go Dutch.",
+      "tip": "go Dutch 是各付各",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_82",
+      "scene": "大学",
+      "zh": "咱们是老乡。",
+      "variants": [
+        "我们是老乡",
+        "咱俩老乡"
+      ],
+      "say": "We're from the same hometown.",
+      "alt": "We come from the same place.",
+      "tip": "hometown 是老家",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_83",
+      "scene": "大学",
+      "zh": "社团还招人吗？",
+      "variants": [
+        "社团还招吗",
+        "社招还招人吗"
+      ],
+      "say": "Is the club still recruiting?",
+      "alt": "Are club applications still open?",
+      "tip": "recruiting 是招人",
+      "tags": [
+        "社团"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_84",
+      "scene": "大学",
+      "zh": "我和舍友闹矛盾了。",
+      "variants": [
+        "和舍友闹矛盾",
+        "跟室友闹掰了"
+      ],
+      "say": "I had a falling-out with my roommate.",
+      "alt": "My roommate and I are having issues.",
+      "tip": "falling-out 是闹翻",
+      "tags": [
+        "社交"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "uni_85",
+      "scene": "大学",
+      "zh": "毕业照什么时候拍？",
+      "variants": [
+        "毕业照啥时候拍",
+        "什么时候拍毕业照"
+      ],
+      "say": "When are we taking graduation photos?",
+      "alt": "When is the graduation photo shoot?",
+      "tip": "photo shoot 是拍照",
+      "tags": [
+        "毕业"
+      ],
+      "status": "pending"
+    }
+  ]
+}

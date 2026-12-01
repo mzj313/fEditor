@@ -32,6 +32,11 @@ function targetDir(entry: TreeEntry | null): string | null {
 export async function createEntry(entry: TreeEntry | null, isDir: boolean): Promise<void> {
   const dir = targetDir(entry);
   if (!dir) return;
+  await createEntryIn(dir, isDir);
+}
+
+/** 在指定目录里新建：面包屑等只有路径、没有树节点的位置也走这条 */
+export async function createEntryIn(dir: string, isDir: boolean): Promise<void> {
   const name = await promptText(isDir ? "新建文件夹名称" : "新建文件名");
   if (!name) return;
   try {

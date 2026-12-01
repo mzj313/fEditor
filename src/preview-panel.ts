@@ -9,11 +9,12 @@ import { message } from "./dialogs";
 import type { EditorController } from "./editor";
 import { renderMarkdown, renderMermaidDiagrams, resolveLocalImages } from "./preview";
 import { renderCsvPreview } from "./csv-preview";
+import { renderCodePreview } from "./code-preview";
 import { isMindText, parseFreemind, parseOpml } from "./mindmap";
 import { disposeMindmap, renderMindmap } from "./mindmap-view";
 import { activeText } from "./session-state";
 import { showTransientStatus, updateStatus } from "./statusbar";
-import { isMarkdown, isSvg, isCsv, type Tab, type TabStore } from "./tabs";
+import { codePreviewLanguage, isHtml, isMarkdown, isSvg, isCsv, type Tab, type TabStore } from "./tabs";
 import { buildToc, syncTocVisibility } from "./toc";
 import { renderWhiteboard } from "./whiteboard";
 
@@ -30,6 +31,14 @@ let openPath: ((path: string) => Promise<void>) | null = null;
 let openMedia: ((path: string) => Promise<void>) | null = null;
 /** 切换/重渲染预览时 DOM 会先清空，期间产生的 scroll 不能当成用户滚动记录 */
 let suppressScroll = false;
+/** 未保存 HTML 的 blob 地址，替换预览时必须回收 */
+let unsavedHtmlUrl = "";
+
+function revokeUnsavedHtml(): void {
+  if (!unsavedHtmlUrl) return;
+  URL.revokeObjectURL(unsavedHtmlUrl);
+  unsavedHtmlUrl = "";
+}
 
 /** 预览缓存上限：超大文档不缓存，避免整页 HTML 常驻内存 */
 const PREVIEW_CACHE_LIMIT = 4 * 1024 * 1024;
@@ -81,6 +90,11 @@ export function hidePreview(): void {
   suppressScroll = false;
   // 文本类思维导图预览的缩放/拖动监听也一并释放
   disposeMindmap();
+  // HTML 预览的 iframe 里可能有定时器或音频，离开预览时直接丢弃
+  if (previewHost.querySelector(".html-preview")) {
+    previewHost.replaceChildren();
+    revokeUnsavedHtml();
+  }
   if (!binaryWrap.hidden) {
     // 先把正在播放的音视频挪到常驻容器，避免随面板 display:none 一起被隐藏，
     // 否则 WebView2 会中止媒体请求导致播放中断
@@ -107,6 +121,7 @@ export function showBinaryPanel(): void {
 export function stagePreviewPanel(): void {
   // 清空内容会触发 scroll 归零，先屏蔽记录
   suppressScroll = true;
+  revokeUnsavedHtml();
   const hint = document.createElement("div");
   hint.className = "binary-loading";
   hint.textContent = "正在渲染预览…";
@@ -131,9 +146,20 @@ export async function refreshBinaryView(tab: Tab): Promise<void> {
   updateStatus();
 }
 
+/** 哪些标签支持「编辑 / 预览」切换：Markdown、HTML、SVG、思维导图文本、CSV 与代码配置 */
+export function isPreviewable(title: string): boolean {
+  return (
+    isMarkdown(title) ||
+    isHtml(title) ||
+    isSvg(title) ||
+    isMindText(title) ||
+    isCsv(title) ||
+    codePreviewLanguage(title) !== null
+  );
+}
+
 export async function showPreview(tab: Tab): Promise<void> {
-  if (!isMarkdown(tab.title) && !isSvg(tab.title) && !isMindText(tab.title) && !isCsv(tab.title))
-    return;
+  if (!isPreviewable(tab.title)) return;
 
   // CSV/TSV：表格预览直接取编辑器当前文本，编辑与预览内容实时一致
   if (isCsv(tab.title)) {
@@ -165,6 +191,29 @@ export async function showPreview(tab: Tab): Promise<void> {
     previewWrap.hidden = false;
     editorHost.hidden = true;
     // 导图没有标题层级，左侧目录一并隐藏
+    syncTocVisibility();
+    updateStatus();
+    return;
+  }
+
+  // HTML 页面：沙箱 iframe 渲染，默认不执行页面脚本
+  if (isHtml(tab.title)) {
+    renderHtmlPreview(tab);
+    previewWrap.hidden = false;
+    editorHost.hidden = true;
+    // 网页没有 Markdown 标题层级，左侧目录一并隐藏
+    syncTocVisibility();
+    updateStatus();
+    return;
+  }
+
+  // 代码 / 配置文件：只读高亮预览，正文仍归编辑器所有（Ctrl+E 切回编辑）
+  const codeLang = codePreviewLanguage(tab.title);
+  if (codeLang) {
+    void renderCodePreview(previewHost, activeText(tab), codeLang);
+    previewWrap.hidden = false;
+    editorHost.hidden = true;
+    // 代码没有标题层级，左侧目录一并隐藏
     syncTocVisibility();
     updateStatus();
     return;
@@ -281,11 +330,64 @@ function createInteractiveSvgFrame(tab: Tab): HTMLIFrameElement {
   return frame;
 }
 
+/**
+ * HTML 网页预览：磁盘上的文件交给媒体协议渲染，相对 CSS / 图片 / 字体能正常加载；
+ * 有未保存修改或尚未保存的文件改用 blob 展示编辑器当前文本（静态，相对资源不可用）。
+ * 默认 static：iframe 空 sandbox + 服务端 CSP，页面脚本不执行；
+ * 交互模式只放开 allow-scripts，不给 same-origin，页面依旧碰不到应用接口。
+ */
+function renderHtmlPreview(tab: Tab): void {
+  revokeUnsavedHtml();
+  const draft = tab.dirty || !tab.path;
+  const scripts = !draft && Boolean(tab.htmlScripts);
+
+  const frame = document.createElement("iframe");
+  frame.className = "html-preview";
+  frame.title = tab.title;
+  frame.setAttribute("sandbox", scripts ? "allow-scripts" : "");
+  if (draft) {
+    unsavedHtmlUrl = URL.createObjectURL(new Blob([activeText(tab)], { type: "text/html" }));
+    frame.src = unsavedHtmlUrl;
+  } else {
+    // 带版本参数，保存后重新预览不会命中旧页面
+    frame.src = `${convertFileSrc(tab.path as string, "feditor-media")}?render=1${scripts ? "&scripts=1" : ""}&v=${tab.mtime}`;
+  }
+  frame.addEventListener("error", () => showTransientStatus("网页预览加载失败"));
+
+  const bar = document.createElement("div");
+  bar.className = "html-preview-bar";
+  const hint = document.createElement("span");
+  hint.textContent = draft
+    ? "未保存：静态预览，相对资源不加载"
+    : scripts
+      ? "脚本已启用（隔离沙箱）"
+      : "静态预览（脚本已禁用）";
+  bar.append(hint);
+  if (!draft) {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "html-preview-toggle";
+    toggle.textContent = scripts ? "禁用脚本" : "启用脚本";
+    toggle.title = scripts
+      ? "改为静态渲染，不执行页面脚本"
+      : "执行页面脚本；页面在隔离沙箱中运行，无法访问应用接口";
+    toggle.addEventListener("click", () => {
+      tab.htmlScripts = !tab.htmlScripts;
+      renderHtmlPreview(tab);
+    });
+    bar.append(toggle);
+  }
+
+  const wrap = document.createElement("div");
+  wrap.className = "html-preview-wrap";
+  wrap.append(frame, bar);
+  previewHost.replaceChildren(wrap);
+}
+
 export async function togglePreview(): Promise<void> {
   if (!store || !editor) return;
   const tab = store.active;
-  if (!tab || tab.large || !(isMarkdown(tab.title) || isSvg(tab.title) || isMindText(tab.title) || isCsv(tab.title)))
-    return;
+  if (!tab || tab.large || !isPreviewable(tab.title)) return;
   tab.preview = !tab.preview;
   if (tab.preview) {
     await showPreview(tab);

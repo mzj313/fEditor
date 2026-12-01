@@ -5,10 +5,11 @@ import type { FileTree, TreeEntry } from "./file-tree";
 import { compareWithHead, restoreFile, showFileHistory, stageFile } from "./git-diff-actions";
 import { refreshGitStatus, statusColor } from "./git-status";
 import { parentDir } from "./paths";
+import { addPinned, isPinned, removePinned } from "./session-state";
 import { showTransientStatus } from "./statusbar";
-import { binaryKindOf } from "./tabs";
+import { binaryKindOf, normalizePath } from "./tabs";
 import type { TerminalPanel } from "./terminal";
-import { createEntry, deleteEntry, renameEntry } from "./tree-files";
+import { createEntry, createEntryIn, deleteEntry, renameEntry } from "./tree-files";
 import { showProperties } from "./file-info";
 
 interface GitRepoInfo {
@@ -69,6 +70,7 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
     entries.push(
       { type: "item", label: "新建文件…", action: () => void createEntry(entry, false) },
       { type: "item", label: "新建文件夹…", action: () => void createEntry(entry, true) },
+      pinEntry(target),
     );
   }
   if (entry) {
@@ -76,6 +78,16 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
     entries.push(
       { type: "item", label: "重命名…", action: () => void renameEntry(entry) },
       { type: "item", label: "删除", action: () => void deleteEntry(entry) },
+    );
+    // 目录用默认程序打开等同于资源管理器，菜单里已有「打开」项
+    if (!entry.isDir) {
+      entries.push({
+        type: "item",
+        label: "用默认程序打开",
+        action: () => openWithDefaultApp(entry.path),
+      });
+    }
+    entries.push(
       { type: "item", label: "复制路径", action: () => copyPath(entry) },
       { type: "item", label: revealLabel(entry.isDir), action: () => revealEntry(entry) },
       { type: "item", label: "属性…", action: () => void showProperties(entry) },
@@ -99,6 +111,47 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   showContextMenu(event.clientX, event.clientY, entries);
 }
 
+/**
+ * 只有目录路径的位置（资源管理器顶部面包屑）右键：
+ * 与目录行菜单保持一致，但不提供重命名/删除——面包屑可能指向工作区之上的祖先目录。
+ */
+export async function showFolderMenu(dir: string, event: MouseEvent): Promise<void> {
+  if (!tree || !terminal) return;
+  const repo = await invoke<GitRepoInfo | null>("git_repo_info", { path: dir }).catch(
+    () => null,
+  );
+
+  const entries: MenuEntry[] = [];
+  const next = (): void => {
+    if (entries.length > 0 && entries[entries.length - 1].type !== "separator") {
+      entries.push({ type: "separator" });
+    }
+  };
+  if (repo) {
+    entries.push(...gitMenuEntries(dir, ".", null));
+  }
+  next();
+  entries.push(
+    { type: "item", label: "新建文件…", action: () => void createEntryIn(dir, false) },
+    { type: "item", label: "新建文件夹…", action: () => void createEntryIn(dir, true) },
+    pinEntry(dir),
+  );
+  next();
+  entries.push(
+    { type: "item", label: "复制路径", action: () => copyPathText(dir) },
+    { type: "item", label: revealLabel(true), action: () => revealPath(dir) },
+    { type: "item", label: "属性…", action: () => void showProperties({ path: dir }) },
+  );
+  next();
+  entries.push({ type: "item", label: "在集成终端打开", action: () => void terminal?.open(dir) });
+  // 刷新只对当前工作区根有意义，祖先目录刷新的是树里看不到的内容
+  if (normalizePath(dir) === normalizePath(tree.currentRoot ?? "")) {
+    entries.push({ type: "item", label: "刷新", action: () => void tree?.refresh() });
+  }
+
+  showContextMenu(event.clientX, event.clientY, entries);
+}
+
 /** macOS 用 Finder 的措辞，其余平台用资源管理器 */
 const IS_MAC = navigator.userAgent.includes("Mac OS X");
 
@@ -109,18 +162,40 @@ function revealLabel(isDir: boolean): string {
 }
 
 /** 交给系统文件管理器定位；失败时给出提示，避免看起来没反应 */
-function revealEntry(entry: TreeEntry): void {
-  void invoke("reveal_in_file_manager", { path: entry.path }).catch((error) =>
+function revealPath(path: string): void {
+  void invoke("reveal_in_file_manager", { path }).catch((error) =>
     void message(`无法打开文件管理器：\n${error}`),
   );
 }
 
+function revealEntry(entry: TreeEntry): void {
+  revealPath(entry.path);
+}
+
 /** 复制完整路径到剪贴板；失败时给出提示，避免看起来没反应 */
-function copyPath(entry: TreeEntry): void {
-  void navigator.clipboard.writeText(entry.path).then(
+function copyPathText(path: string): void {
+  void navigator.clipboard.writeText(path).then(
     () => showTransientStatus("已复制路径"),
     () => showTransientStatus("复制路径失败"),
   );
+}
+
+function copyPath(entry: TreeEntry): void {
+  copyPathText(entry.path);
+}
+
+/** 交给系统默认程序打开：HTML 给浏览器、图片给看图工具等 */
+function openWithDefaultApp(path: string): void {
+  void invoke("open_path_external", { path }).catch((error) =>
+    void message(`无法用默认程序打开：\n${error}`),
+  );
+}
+
+/** 目录的快速访问开关：已在列表里就显示取消固定 */
+function pinEntry(path: string): MenuEntry {
+  return isPinned(path)
+    ? { type: "item", label: "取消快速访问固定", action: () => removePinned(path) }
+    : { type: "item", label: "固定到快速访问", action: () => addPinned(path) };
 }
 
 function gitMenuEntries(dir: string, logScope: string, entry: TreeEntry | null): MenuEntry[] {  // 菜单文字统一中文；会落到终端执行的项在括号里保留命令名，便于对照

@@ -188,8 +188,8 @@ function buildPropertyTable(details: PathDetails): HTMLElement {
   return table;
 }
 
-/** 右键「属性」：从后端读取最新元数据，文件被删除时给出提示 */
-export async function showProperties(entry: TreeEntry): Promise<void> {
+/** 右键「属性」：从后端读取最新元数据，文件被删除时给出提示；只需要路径即可 */
+export async function showProperties(entry: Pick<TreeEntry, "path">): Promise<void> {
   let details: PathDetails;
   try {
     details = await invoke<PathDetails>("path_details", { path: entry.path });

@@ -147,6 +147,27 @@ export class FileTree {
     void this.reveal(path);
   }
 
+  /** 把当前文件连同所在目录滚进可视区；侧栏重新展开时也复用 */
+  scrollToActive(): void {
+    if (!this.activePath) return;
+    const row = this.findRow(this.activePath);
+    if (!row) return;
+    // 先让所在目录可见，再把文件行带进视口，切回标签时能看到完整层级
+    this.findRow(parentOf(this.activePath))?.scrollIntoView({ block: "nearest" });
+    row.scrollIntoView({ block: "nearest" });
+  }
+
+  /** 行路径与标签路径可能分隔符风格不同，找不到时按归一化比较兜底 */
+  private findRow(path: string): HTMLElement | null {
+    const direct = this.rowByPath.get(path);
+    if (direct) return direct;
+    const key = normalizePath(path);
+    for (const [rowPath, row] of this.rowByPath) {
+      if (normalizePath(rowPath) === key) return row;
+    }
+    return null;
+  }
+
   /** 搜索起点：当前文件所在目录；没有打开文件时退回工作区根 */
   get searchBase(): string | null {
     if (!this.root) return null;
@@ -199,6 +220,7 @@ export class FileTree {
     const segments = path.slice(rootTrim.length).replace(/^\/+/, "").split("/");
     if (segments.length <= 1) {
       this.render();
+      this.scrollToActive();
       return;
     }
 
@@ -213,6 +235,7 @@ export class FileTree {
       await this.loadDir(current);
     }
     this.render();
+    this.scrollToActive();
     // 展开状态没变化时不必再写一次会话，避免每次切标签都触发保存
     if (changed) this.options.onStateChange();
   }

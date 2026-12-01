@@ -3,6 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { hoverTooltip, type EditorView, type Tooltip } from "@codemirror/view";
+import { hasCjk, lookupPhrase, type PhraseHit, type PhraseMatch } from "./phrasebank";
 
 export const HOVER_TRANSLATE_KEY = "fEditor.hoverTranslate";
 /** 悬停多少毫秒后弹窗；设置面板可调 */
@@ -140,6 +141,67 @@ function speakTarget(entry: DictEntry): string | null {
   return picked.replace(/\s+/g, " ").trim().slice(0, 200) || null;
 }
 
+/** 喇叭按钮：按下时不抢焦点，点击只触发朗读 */
+function makeSpeakButton(text: string): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "cm-translate-speak";
+  button.title = `朗读 ${text}`;
+  button.setAttribute("aria-label", `朗读 ${text}`);
+  button.innerHTML = SPEAKER_ICON;
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void speakWord(text);
+  });
+  return button;
+}
+
+const PHRASE_MATCH_LABEL: Record<PhraseMatch, string> = {
+  exact: "精确命中",
+  variant: "变体命中",
+  near: "近似命中",
+};
+
+/** 语料命中的说法卡片：中文原句 + 匹配方式 + 地道/正式说法 + 要点 */
+function buildPhraseDom(hit: PhraseHit): HTMLDivElement {
+  const dom = document.createElement("div");
+  dom.className = "cm-translate-tooltip cm-phrase-tooltip";
+
+  const head = document.createElement("div");
+  head.className = "cm-translate-head";
+  const zh = document.createElement("span");
+  zh.className = "cm-translate-word";
+  zh.textContent = hit.item.zh;
+  head.append(zh);
+
+  const badge = document.createElement("span");
+  badge.className = "cm-translate-badge";
+  badge.textContent = `语料 · ${PHRASE_MATCH_LABEL[hit.match]}`;
+  head.append(badge);
+  head.append(makeSpeakButton(hit.item.say.replace(/\s+/g, " ").trim().slice(0, 200)));
+  dom.append(head);
+
+  const say = document.createElement("div");
+  say.className = "cm-phrase-say";
+  say.textContent = hit.item.say;
+  dom.append(say);
+
+  const alt = document.createElement("div");
+  alt.className = "cm-phrase-alt";
+  alt.textContent = `正式：${hit.item.alt}`;
+  dom.append(alt);
+
+  if (hit.item.tip) {
+    const tip = document.createElement("div");
+    tip.className = "cm-phrase-tip";
+    tip.textContent = hit.item.tip;
+    dom.append(tip);
+  }
+  return dom;
+}
+
 /** 取光标位置所在的英文单词；中文、数字和符号不触发 */
 function wordAt(view: EditorView, pos: number): Hit | null {
   const line = view.state.doc.lineAt(pos);
@@ -187,28 +249,21 @@ function fillDom(dom: HTMLDivElement, entry: DictEntry): void {
   }
 
   const speakText = speakTarget(entry);
-  if (speakText) {
-    const speak = document.createElement("button");
-    speak.type = "button";
-    speak.className = "cm-translate-speak";
-    speak.title = `朗读 ${speakText}`;
-    speak.setAttribute("aria-label", `朗读 ${speakText}`);
-    speak.innerHTML = SPEAKER_ICON;
-    // 按下时不要抢焦点、不要改变编辑器选区；预览弹窗的全局 mousedown 也要放行
-    speak.addEventListener("mousedown", (event) => event.preventDefault());
-    speak.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      void speakWord(speakText);
-    });
-    head.append(speak);
-  }
+  // 按下时不要抢焦点、不要改变编辑器选区；预览弹窗的全局 mousedown 也要放行
+  if (speakText) head.append(makeSpeakButton(speakText));
 
   const body = document.createElement("div");
   body.className = "cm-translate-body";
   body.textContent = entry.translation;
 
   dom.replaceChildren(head, body);
+  // 中文选区走联网时只能给机器直译，和语料库里的人工说法区分开
+  if (entry.source === "online" && hasCjk(entry.word)) {
+    const note = document.createElement("div");
+    note.className = "cm-phrase-machine";
+    note.textContent = "机器直译，仅供参考";
+    dom.append(note);
+  }
 }
 
 function buildDom(entry: DictEntry): HTMLDivElement {
@@ -298,6 +353,20 @@ export function hoverTranslate() {
         to = hit.to;
       }
       if (!target) return null;
+
+      // 中文选区先查口语语料库：命中直接给人工说法，不受联网开关限制
+      if (hasCjk(target)) {
+        const hit = lookupPhrase(target);
+        if (hit) {
+          return {
+            pos: from,
+            end: to,
+            create() {
+              return { dom: buildPhraseDom(hit) };
+            },
+          };
+        }
+      }
 
       const entry = await lookupLocal(target);
       if (entry) {
@@ -447,6 +516,17 @@ function showPreviewTip(entry: DictEntry, rect: DOMRect): void {
   previewTip = tip;
 }
 
+function showPhraseTip(hit: PhraseHit, rect: DOMRect): void {
+  disposePreviewTip();
+  const tip = document.createElement("div");
+  tip.className = "preview-translate-tooltip";
+  tip.append(buildPhraseDom(hit));
+  attachPreviewBehavior(tip);
+  document.body.append(tip);
+  positionTip(tip, rect);
+  previewTip = tip;
+}
+
 /** 本地查不到且开启联网时的占位弹窗：点击「联网翻译」后才请求在线结果 */
 function showPendingTip(word: string, rect: DOMRect): void {
   disposePreviewTip();
@@ -483,6 +563,14 @@ function onPreviewMove(event: MouseEvent): void {
   previewTimer = window.setTimeout(async () => {
     previewTimer = undefined;
     if (token !== previewToken) return;
+    // 预览里选中的中文同样先查口语语料库
+    if (hasCjk(hit.word)) {
+      const phrase = lookupPhrase(hit.word);
+      if (phrase) {
+        showPhraseTip(phrase, hit.rect);
+        return;
+      }
+    }
     const entry = await lookupLocal(hit.word);
     if (entry) {
       showPreviewTip(entry, hit.rect);

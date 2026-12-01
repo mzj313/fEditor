@@ -1,7 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { app } from "./app-context";
+import { showContextMenu } from "./context-menu";
+import { ask, message } from "./dialogs";
 import { ensureEditMode, openPath } from "./file-open";
+import { showFolderMenu } from "./git-menu";
 import { splitPath } from "./paths";
+import {
+  addPinned,
+  getPinned,
+  isQuickAccessCollapsed,
+  movePinned,
+  QUICK_ACCESS_CHANGED,
+  removePinned,
+  toggleQuickAccessCollapsed,
+} from "./session-state";
 import { showTransientStatus } from "./statusbar";
 import { normalizePath } from "./tabs";
 
@@ -24,6 +36,14 @@ const sidebarResizer = document.getElementById("sidebar-resizer") as HTMLDivElem
 const rootCrumbs = document.getElementById("root-crumbs") as HTMLDivElement;
 const rootUpButton = document.getElementById("root-up") as HTMLButtonElement;
 const fileTreeHost = document.getElementById("file-tree") as HTMLDivElement;
+
+// 面包屑空白处右键：作用于当前工作区根；逐级按钮自己会拦截并弹对应目录的菜单
+rootCrumbs.addEventListener("contextmenu", (event) => {
+  const root = app.tree.currentRoot;
+  if (!root) return;
+  event.preventDefault();
+  void showFolderMenu(root, event);
+});
 
 /* ---- 资源管理器搜索（文件名 / 全文） ---- */
 
@@ -105,6 +125,283 @@ searchOptions.append(depthSelect, caseButton, regexButton);
 searchWrap.append(searchTop, searchOptions);
 sidebar.insertBefore(searchWrap, fileTreeHost);
 sidebar.insertBefore(searchResults, fileTreeHost);
+
+/* ---- 快速访问：固定的常用目录 ---- */
+
+const quickWrap = document.createElement("div");
+quickWrap.className = "tree-quick";
+
+const quickHead = document.createElement("div");
+quickHead.className = "tree-quick-head";
+quickHead.title = "快速访问：单击切换工作区，右键可取消固定";
+
+const quickTwisty = document.createElement("span");
+quickTwisty.className = "tree-quick-twisty";
+
+const quickTitle = document.createElement("span");
+quickTitle.className = "tree-quick-title";
+quickTitle.textContent = "快速访问";
+
+const quickAdd = document.createElement("button");
+quickAdd.type = "button";
+quickAdd.className = "tree-quick-add";
+quickAdd.textContent = "+";
+quickAdd.title = "固定一个常用目录";
+quickHead.append(quickTwisty, quickTitle, quickAdd);
+
+const quickList = document.createElement("div");
+quickList.className = "tree-quick-list";
+quickWrap.append(quickHead, quickList);
+sidebar.insertBefore(quickWrap, searchWrap);
+
+/** 没有工作区时的占位提示：侧栏仍可用来点固定目录 */
+const treeEmpty = document.createElement("div");
+treeEmpty.className = "tree-empty";
+treeEmpty.hidden = true;
+const emptyTitle = document.createElement("div");
+emptyTitle.className = "tree-empty-title";
+emptyTitle.textContent = "还没有打开文件夹";
+const emptyHint = document.createElement("div");
+emptyHint.className = "tree-empty-hint";
+emptyHint.textContent = "点击上方 + 固定常用目录，或打开一个文件夹开始浏览";
+const emptyOpen = document.createElement("button");
+emptyOpen.type = "button";
+emptyOpen.className = "tree-empty-open";
+emptyOpen.textContent = "打开文件夹…";
+emptyOpen.addEventListener("click", () => void deps.openFolder());
+treeEmpty.append(emptyTitle, emptyHint, emptyOpen);
+sidebar.insertBefore(treeEmpty, fileTreeHost);
+
+/** 「工作区」分组标题：与快速访问形成两个明确小节，搜索框归到工作区下 */
+const treeGroupHead = document.createElement("div");
+treeGroupHead.className = "tree-group-head";
+// 占位与快速访问的折叠箭头等宽，两个分组标题的文字左缘对齐
+const groupSpacer = document.createElement("span");
+groupSpacer.className = "tree-quick-twisty";
+treeGroupHead.append(groupSpacer, document.createTextNode("工作区"));
+treeGroupHead.hidden = true;
+sidebar.insertBefore(treeGroupHead, searchWrap);
+
+const IS_MAC = navigator.userAgent.includes("Mac OS X");
+
+/** 目录最后一段名字，用于快速访问行标题 */
+function dirName(path: string): string {
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  return segments[segments.length - 1] ?? path;
+}
+
+/** 固定目录可能已在外部被删除：先校验再切换，失效时询问是否移除 */
+async function openPinned(path: string): Promise<void> {
+  const exists = await invoke<boolean>("path_exists", { path }).catch(() => false);
+  if (!exists) {
+    const choice = await ask(`目录不存在：\n${path}\n\n是否从快速访问中移除？`, [
+      { label: "移除", value: "remove", primary: true },
+      { label: "取消", value: "cancel" },
+    ]);
+    if (choice === "remove") removePinned(path);
+    return;
+  }
+  await changeRoot(path);
+}
+
+function revealPinned(path: string): void {
+  void invoke("reveal_in_file_manager", { path }).catch((error) =>
+    void message(`无法打开文件管理器：\n${error}`),
+  );
+}
+
+function showQuickMenu(path: string, event: MouseEvent): void {
+  showContextMenu(event.clientX, event.clientY, [
+    { type: "item", label: "打开", action: () => void openPinned(path) },
+    {
+      type: "item",
+      label: IS_MAC ? "在 Finder 中打开" : "在文件资源管理器中打开",
+      action: () => revealPinned(path),
+    },
+    { type: "item", label: "在集成终端打开", action: () => void app.terminal.open(path) },
+    { type: "separator" },
+    {
+      type: "item",
+      label: "取消固定",
+      action: () => {
+        removePinned(path);
+      },
+    },
+  ]);
+}
+
+/**
+ * 快速访问的拖拽排序用 pointer 事件自己实现：
+ * 窗口开启了 Tauri 文件拖放（dragDropEnabled），Windows 上 WebView2 会把
+ * HTML5 dragstart/drop 交给系统拖放处理而不触发，pointer 事件不受影响。
+ */
+interface QuickDragState {
+  from: number;
+  row: HTMLElement;
+  startX: number;
+  startY: number;
+  moved: boolean;
+}
+
+let quickDrag: QuickDragState | null = null;
+/** 刚结束拖拽的时间：抑制拖拽后误触发的 click，避免改完顺序又切目录 */
+let quickDragEndedAt = 0;
+
+function clearQuickDropMarks(): void {
+  for (const row of Array.from(quickList.querySelectorAll<HTMLElement>(".tree-quick-row"))) {
+    row.classList.remove("drop-before", "drop-after");
+  }
+}
+
+/** 指针纵坐标对应的插入位置（原列表下标，0 ~ 长度） */
+function quickDropPosition(clientY: number): number {
+  const rows = Array.from(quickList.querySelectorAll<HTMLElement>(".tree-quick-row"));
+  for (let index = 0; index < rows.length; index += 1) {
+    const rect = rows[index].getBoundingClientRect();
+    if (clientY < rect.top + rect.height / 2) return index;
+  }
+  return rows.length;
+}
+
+function markQuickDrop(pos: number): void {
+  clearQuickDropMarks();
+  const rows = Array.from(quickList.querySelectorAll<HTMLElement>(".tree-quick-row"));
+  if (rows.length === 0) return;
+  if (pos >= rows.length) rows[rows.length - 1].classList.add("drop-after");
+  else rows[pos].classList.add("drop-before");
+}
+
+function stopQuickDragListeners(): void {
+  window.removeEventListener("pointermove", onQuickDragMove);
+  window.removeEventListener("pointerup", onQuickDragEnd);
+  window.removeEventListener("pointercancel", onQuickDragCancel);
+}
+
+function onQuickDragMove(event: PointerEvent): void {
+  const drag = quickDrag;
+  if (!drag) return;
+  // 漏掉 pointerup 时（例如松手在窗口外）按已取消处理，避免下次移动误排序
+  if (event.buttons === 0) {
+    onQuickDragCancel();
+    return;
+  }
+  // 超过几个像素才算拖拽，否则普通点击会被当成原地拖放
+  if (!drag.moved) {
+    if (
+      Math.abs(event.clientX - drag.startX) < 5 &&
+      Math.abs(event.clientY - drag.startY) < 5
+    ) {
+      return;
+    }
+    drag.moved = true;
+    drag.row.classList.add("dragging");
+  }
+  markQuickDrop(quickDropPosition(event.clientY));
+}
+
+function onQuickDragEnd(event: PointerEvent): void {
+  const drag = quickDrag;
+  if (!drag) return;
+  stopQuickDragListeners();
+  drag.row.classList.remove("dragging");
+  const pos = drag.moved ? quickDropPosition(event.clientY) : -1;
+  clearQuickDropMarks();
+  quickDrag = null;
+  if (pos < 0) return;
+  quickDragEndedAt = Date.now();
+  movePinned(drag.from, pos);
+}
+
+function onQuickDragCancel(): void {
+  stopQuickDragListeners();
+  quickDrag?.row.classList.remove("dragging");
+  clearQuickDropMarks();
+  quickDrag = null;
+}
+
+function renderQuickAccess(): void {
+  const items = getPinned();
+  // 没有固定项时整块隐藏，不给空列表占地方
+  quickWrap.hidden = items.length === 0;
+  if (items.length === 0) return;
+
+  const collapsed = isQuickAccessCollapsed();
+  quickTwisty.textContent = collapsed ? "▸" : "▾";
+  quickList.hidden = collapsed;
+  quickList.replaceChildren();
+
+  const root = app.tree.currentRoot;
+  const rootKey = root ? normalizePath(root) : "";
+  items.forEach((path, index) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "tree-quick-row";
+    row.title = path;
+    if (rootKey && normalizePath(path) === rootKey) row.classList.add("active");
+
+    const icon = document.createElement("span");
+    icon.className = "tree-quick-icon";
+    icon.textContent = "📌";
+    const name = document.createElement("span");
+    name.className = "tree-quick-name";
+    name.textContent = dirName(path);
+    row.append(icon, name);
+
+    row.addEventListener("click", () => {
+      // 拖拽结束时浏览器仍可能补一次 click，这里短暂忽略
+      if (Date.now() - quickDragEndedAt < 250) return;
+      void openPinned(path);
+    });
+    row.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      showQuickMenu(path, event);
+    });
+
+    row.addEventListener("pointerdown", (event) => {
+      // 只接管左键；右键留给上下文菜单
+      if (event.button !== 0) return;
+      // 上一次拖拽若没有正常收尾，先清理
+      if (quickDrag) onQuickDragCancel();
+      quickDrag = {
+        from: index,
+        row,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+      };
+      window.addEventListener("pointermove", onQuickDragMove);
+      window.addEventListener("pointerup", onQuickDragEnd);
+      window.addEventListener("pointercancel", onQuickDragCancel);
+    });
+
+    quickList.append(row);
+  });
+}
+
+async function pickPinnedFolder(): Promise<void> {
+  try {
+    const picked = await invoke<string | null>("pick_open_folder");
+    if (!picked) return;
+    if (addPinned(picked)) showTransientStatus(`已固定：${dirName(picked)}`);
+    else showTransientStatus("该目录已在快速访问中");
+  } catch (error) {
+    await message(`选择目录失败：\n${error}`);
+  }
+}
+
+quickHead.addEventListener("click", (event) => {
+  if (event.target === quickAdd) return;
+  toggleQuickAccessCollapsed();
+  renderQuickAccess();
+});
+quickAdd.addEventListener("click", (event) => {
+  event.stopPropagation();
+  void pickPinnedFolder();
+});
+
+// 菜单或选择框修改固定项后统一由侧栏刷新显隐与列表
+window.addEventListener(QUICK_ACCESS_CHANGED, () => syncSidebar());
 
 let mode: SearchMode = "name";
 let caseSensitive = false;
@@ -412,6 +709,8 @@ export function focusContentSearch(): void {
 export function expandSidebar(): void {
   treeCollapsed = false;
   syncSidebar();
+  // 侧栏收起期间切过标签也照样回到当前文件
+  app.tree.scrollToActive();
 }
 
 /** 只收起侧栏、保留工作区，随时可通过标签栏的 ☰ 或 Ctrl+Shift+E 唤回 */
@@ -420,7 +719,7 @@ export function collapseSidebar(): void {
   syncSidebar();
 }
 
-/** 侧栏只在打开文件夹后显示，顶部面包屑展示当前根的路径 */
+/** 侧栏在有工作区或固定目录时显示，顶部面包屑展示当前根的路径 */
 export function syncSidebar(): void {
   const { tree } = app;
   const root = tree.currentRoot;
@@ -429,10 +728,23 @@ export function syncSidebar(): void {
     lastSearchRoot = root;
     resetSearch();
   }
-  const visible = root !== null && !treeCollapsed;
+  // 有工作区或有固定目录都可以显示侧栏，未打开文件夹时仍能直达常用目录
+  const visible = !treeCollapsed && (root !== null || getPinned().length > 0);
   sidebar.hidden = !visible;
   // 拖动条与侧栏同进同退，放在 JS 里控制避免依赖 DOM 相邻顺序
   sidebarResizer.hidden = !visible;
+  // 没有工作区时搜索缺少起点，隐藏搜索框与空树，改为空状态提示
+  if (root === null) {
+    searchWrap.hidden = true;
+    fileTreeHost.hidden = true;
+    treeEmpty.hidden = false;
+    treeGroupHead.hidden = true;
+  } else {
+    searchWrap.hidden = false;
+    treeEmpty.hidden = true;
+    treeGroupHead.hidden = false;
+  }
+  renderQuickAccess();
   renderCrumbs();
 }
 
@@ -460,6 +772,12 @@ function renderCrumbs(): void {
     } else {
       crumb.addEventListener("click", () => void changeRoot(part.path));
     }
+    // 右键每一级都能看到该目录的新建、Git、终端、属性等操作
+    crumb.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void showFolderMenu(part.path, event);
+    });
     rootCrumbs.appendChild(crumb);
   });
   rootUpButton.disabled = parts.length <= 1;
@@ -489,10 +807,12 @@ export function goUpOneLevel(): void {
 /** 标签栏的文件树按钮：没打开文件夹时直接选目录，否则显示/收起侧栏 */
 export async function toggleTree(): Promise<void> {
   const { tree } = app;
-  if (!tree.currentRoot) {
+  // 没有工作区也没有固定目录时，☰ 直接进入选目录流程
+  if (!tree.currentRoot && getPinned().length === 0) {
     await deps.openFolder();
     return;
   }
   treeCollapsed = !treeCollapsed;
   syncSidebar();
+  if (!treeCollapsed) app.tree.scrollToActive();
 }

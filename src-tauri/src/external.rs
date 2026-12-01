@@ -16,6 +16,15 @@ pub fn open_external(url: String) -> Result<(), String> {
     open_url(url.trim())
 }
 
+/// 用系统默认程序打开本地文件（HTML 交给浏览器、图片交给看图工具等）
+#[tauri::command]
+pub fn open_path_external(path: String) -> Result<(), String> {
+    if !std::path::Path::new(&path).exists() {
+        return Err("路径不存在".to_string());
+    }
+    open_url(&path)
+}
+
 /// 在系统文件管理器中定位路径：文件选中显示，目录直接打开。
 #[tauri::command]
 pub fn reveal_in_file_manager(path: String) -> Result<(), String> {

@@ -5,6 +5,7 @@
 import { StreamLanguage, foldGutter, foldService, type StreamParser } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { jsonFoldService, jsonLanguage } from "./json-lang";
+import { logLanguage } from "./log-lang";
 
 /** XML 家族结构一致，统一用官方 xml 包 */
 const XML_EXTENSIONS = new Set([
@@ -81,6 +82,9 @@ export async function languageSupportFor(title: string): Promise<Extension | nul
   if (ext === "tsx") {
     const { javascript } = await import("@codemirror/lang-javascript");
     return [javascript({ jsx: true, typescript: true }), foldGutter()];
+  }
+  if (ext === "log") {
+    return logLanguage;
   }
   if (ext === "sql") {
     return legacy(async () => (await import("@codemirror/legacy-modes/mode/sql")).standardSQL);

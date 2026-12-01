@@ -37,7 +37,13 @@ import { initStatusBar, updateStatus, showTransientStatus } from "./statusbar";
 import { initToc, syncTocVisibility } from "./toc";
 import { bindTabDrag, bindTabDragGlobal, initTabDrag } from "./tab-drag";
 import { initGitMenu, showTreeMenu } from "./git-menu";
-import { initSessionState, buildSession, setRecent } from "./session-state";
+import {
+  initSessionState,
+  buildSession,
+  setRecent,
+  setPinned,
+  setQuickAccessCollapsed,
+} from "./session-state";
 import { initPreviewPanel, refreshBinaryView } from "./preview-panel";
 import { initLargeFile } from "./large-file";
 import { warmMarkdownRenderer } from "./preview";
@@ -428,6 +434,8 @@ async function boot(): Promise<void> {
   markStartup("会话读取");
   if (session) {
     setRecent(session.recent ?? []);
+    setPinned(session.pinned ?? []);
+    setQuickAccessCollapsed(session.pinnedCollapsed === true);
     for (const saved of session.tabs) {
       if (!saved.path) continue;
       // 标题始终是文件名，完整目录通过标签的悬停提示展示
@@ -507,6 +515,8 @@ async function boot(): Promise<void> {
   revealWindow();
 
   await treeReady;
+  // 上次的根目录可能已失效，固定目录仍要能显示：这里统一刷新一次侧栏
+  syncSidebar();
   markStartup("文件树恢复");
 
   // 集成终端默认打开：有工作区目录就自动展示；不抢焦点，编辑器保持可用

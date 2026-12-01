@@ -6,10 +6,19 @@
 use std::borrow::Cow;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
+use std::path::PathBuf;
+use std::sync::Mutex;
 
 use tauri::http::{header, HeaderMap, Request, Response, StatusCode};
 
 pub const SCHEME: &str = "feditor-media";
+
+/// 最近一次网页预览所在的目录：CSS / JS / 字体等文本资源只允许这个目录下的文件，
+/// 避免被预览里的脚本借协议读取本机其他源码。媒体类型仍按原来的白名单全局放行。
+static HTML_ROOT: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// 网页预览单次读取上限，和编辑器文本上限保持一致
+const MAX_HTML_BYTES: u64 = 100 * 1024 * 1024;
 
 /// 视频按块返回：Range 请求单次最多回 4 MB，避免大文件整体读进内存
 const MEDIA_CHUNK: u64 = 4 * 1024 * 1024;
@@ -22,6 +31,9 @@ pub fn handle(request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
     let query = request.uri().query().unwrap_or("");
     // 交互 SVG 需要 HTML 外壳而不是原文件，用 query 标记区分
     let wrap = query.split('&').any(|pair| pair == "wrap=1");
+    // HTML 网页预览：render=1 返回页面本身，scripts=1 表示允许页面脚本
+    let render = query.split('&').any(|pair| pair == "render=1");
+    let scripts = query.split('&').any(|pair| pair == "scripts=1");
     let raw = uri_path.strip_prefix('/').unwrap_or(uri_path);
     let decoded = percent_decode(raw);
     // WebView 有时会把 %2F 还原成 /，这里统一补回绝对路径前缀
@@ -37,6 +49,12 @@ pub fn handle(request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
     }
     if wrap {
         return match svg_wrapper(&path) {
+            Ok(response) => response,
+            Err(message) => error(StatusCode::BAD_REQUEST, &message),
+        };
+    }
+    if render {
+        return match render_html(&path, scripts) {
             Ok(response) => response,
             Err(message) => error(StatusCode::BAD_REQUEST, &message),
         };
@@ -75,6 +93,74 @@ svg{{width:100%;height:auto;display:block}}\
         .map_err(|e| format!("构造响应失败：{e}"))
 }
 
+/// HTML 网页预览：按页面自身编码返回文本（GBK 等老页面不会乱码）。
+///
+/// 静态模式（默认）禁用脚本：iframe 用空 sandbox，这里再补一层 CSP。
+/// 交互模式由前端传 `scripts=1` 并改用 allow-scripts 的沙箱，页面脚本可以运行，
+/// 但与主文档不同源，拿不到应用页面和 Tauri 的 IPC。
+fn render_html(path: &str, scripts: bool) -> Result<Response<Cow<'static, [u8]>>, String> {
+    let lower = path.to_ascii_lowercase();
+    if !lower.ends_with(".html") && !lower.ends_with(".htm") {
+        return Err("只有 HTML 文件支持网页预览".to_string());
+    }
+    let meta = std::fs::metadata(path).map_err(|e| format!("无法读取文件信息：{e}"))?;
+    if meta.len() > MAX_HTML_BYTES {
+        return Err("文件过大，无法作为网页预览".to_string());
+    }
+    let bytes = std::fs::read(path).map_err(|e| format!("无法读取文件：{e}"))?;
+    let (text, encoding, _) = crate::fs_service::decode(&bytes)?;
+
+    // 相对资源（CSS / JS / 字体）随后会以文件路径直接请求，这里记下目录用于放行
+    if let Ok(canonical) = std::fs::canonicalize(path) {
+        if let Ok(mut root) = HTML_ROOT.lock() {
+            *root = canonical.parent().map(|dir| dir.to_path_buf());
+        }
+    }
+
+    let charset = match encoding.as_str() {
+        "UTF-8" => "utf-8".to_string(),
+        "GBK" => "gbk".to_string(),
+        "GB18030" => "gb18030".to_string(),
+        other => other.to_ascii_lowercase(),
+    };
+    let mut builder = Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, format!("text/html; charset={charset}"))
+        // 源文件改动后必须重新拉取，否则 WebView 会继续用旧页面
+        .header(header::CACHE_CONTROL, "no-store");
+    if !scripts {
+        builder = builder.header(
+            "Content-Security-Policy",
+            "script-src 'none'; object-src 'none'",
+        );
+    }
+    builder
+        .body(Cow::Owned(text.into_bytes()))
+        .map_err(|e| format!("构造响应失败：{e}"))
+}
+
+/// 页面引用到的静态资源类型：只有当前网页目录内的文件才允许读取
+fn is_web_asset(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    [
+        ".css", ".js", ".mjs", ".json", ".map", ".woff", ".woff2", ".ttf", ".otf", ".eot",
+        ".wasm",
+    ]
+    .iter()
+    .any(|ext| lower.ends_with(ext))
+}
+
+fn within_html_root(path: &str) -> bool {
+    let Ok(canonical) = std::fs::canonicalize(path) else {
+        return false;
+    };
+    let root = HTML_ROOT.lock().ok().and_then(|guard| guard.clone());
+    match root {
+        Some(dir) => canonical.starts_with(dir),
+        None => false,
+    }
+}
+
 fn error(status: StatusCode, message: &str) -> Response<Cow<'static, [u8]>> {
     Response::builder()
         .status(status)
@@ -91,6 +177,9 @@ fn file_response(
     // 只服务预览需要的媒体类型，否则恶意 Markdown 里的 <img src="feditor-media://...">
     // 就能把任意本地文件读进页面。
     let mime = mime_for(path).ok_or_else(|| "不是可预览的媒体文件".to_string())?;
+    if is_web_asset(path) && !within_html_root(path) {
+        return Err("当前网页预览目录之外无法读取该资源".to_string());
+    }
     let mut file = File::open(path).map_err(|e| format!("无法打开文件：{e}"))?;
     let length = file
         .metadata()
@@ -232,6 +321,24 @@ fn mime_for(path: &str) -> Option<&'static str> {
     } else if lower.ends_with(".pdf") {
         // pdf.js 直接按此协议拉取整个文件，不再经 base64 走 IPC
         "application/pdf"
+    } else if lower.ends_with(".css") {
+        "text/css; charset=utf-8"
+    } else if lower.ends_with(".js") || lower.ends_with(".mjs") {
+        "text/javascript; charset=utf-8"
+    } else if lower.ends_with(".json") || lower.ends_with(".map") {
+        "application/json; charset=utf-8"
+    } else if lower.ends_with(".woff2") {
+        "font/woff2"
+    } else if lower.ends_with(".woff") {
+        "font/woff"
+    } else if lower.ends_with(".ttf") {
+        "font/ttf"
+    } else if lower.ends_with(".otf") {
+        "font/otf"
+    } else if lower.ends_with(".eot") {
+        "application/vnd.ms-fontobject"
+    } else if lower.ends_with(".wasm") {
+        "application/wasm"
     } else {
         return None;
     };
@@ -304,6 +411,16 @@ mod tests {
             Some(MEDIA_CHUNK)
         );
         assert_eq!(chunk_limit("a.png", u64::MAX), None);
+    }
+
+    #[test]
+    fn serves_web_assets_for_html_preview() {
+        assert_eq!(mime_for("a.css"), Some("text/css; charset=utf-8"));
+        assert_eq!(mime_for("a.woff2"), Some("font/woff2"));
+        assert!(is_web_asset("a.css"));
+        assert!(is_web_asset("a.mjs"));
+        // 图片是全局放行的媒体类型，不走网页目录限制
+        assert!(!is_web_asset("a.png"));
     }
 
     #[test]

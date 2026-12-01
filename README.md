@@ -10,7 +10,7 @@ fEditor 是面向写作者与开发者的桌面文本编辑器：Markdown、JSON
 |---|---|
 | 轻装上阵 | 不内嵌浏览器内核，首屏约 450 KB，按需加载重资源，空闲内存 30–60 MB 量级，十兆级单文件分发 |
 | 打开即写 | 冷启动先见窗口，会话异步恢复标签、激活页、光标与滚动位置；最近文件一键回到现场 |
-| 写得顺 | Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL 等语法高亮，JSON 格式化与校验、YAML 保序格式化；Markdown 切换式预览支持 Mermaid 图表、任务列表与相对路径图片 |
+| 写得顺 | Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL 等语法高亮，JSON 格式化与校验、YAML 保序格式化；日志文件按级别着色；Markdown 切换式预览支持 Mermaid 图表、任务列表、相对路径图片与代码块着色，HTML 页面可沙箱渲染预览（默认禁脚本），代码 / 配置文件也可切换只读高亮预览 |
 | 改得准 | 查找替换覆盖全部文本标签：大小写敏感、全词、正则、选区内替换、单个与全部替换；列块矩形选择配多光标同时编辑 |
 | 存得稳 | 按原编码回写（UTF-8 / GBK / GB18030），保留 CRLF 与 BOM；同目录临时文件 + `sync_all` + 原子替换；外部改动先拦截再询问 |
 | 看得全 | PDF 逐页懒渲染、DOCX 分页排版、图片 1:1 缩放、音视频流式播放；二进制文件明确拒绝 |
@@ -57,7 +57,8 @@ fEditor 是面向写作者与开发者的桌面文本编辑器：Markdown、JSON
 | 编辑器 | CodeMirror 6（state / view / commands / lang-markdown） | 行号、语法高亮、独立撤销栈 |
 | 搜索替换 | `@codemirror/search` | `searchKeymap`、`openSearchPanel`、`replaceAll` |
 | 列块模式 | `@codemirror/view` 的 `rectangularSelection` | 矩形选区与多光标有原生支持 |
-| Markdown 预览 | `markdown-it` + `DOMPurify` | 切换预览时才加载渲染，输出前净化 |
+| Markdown 预览 | `markdown-it` + `DOMPurify` + `highlight.js` | 切换预览时才加载渲染，输出前净化；围栏代码块按语言着色 |
+| 代码预览 | `highlight.js`（common 语言集） | 代码 / 配置文件只读高亮预览，按需加载 |
 | 文档预览 | `pdfjs-dist`、`docx-preview`、自定义媒体协议 | PDF / DOCX / 图片 / 音视频只读预览 |
 | 压缩包预览 | Rust `zip`（仅 deflate）+ `tar` + 已有 `flate2` | 列中央目录不解压；按需解出单条目；GBK 名走 `encoding_rs` |
 | 图表 | `mermaid` | Markdown 内图表渲染 |
@@ -89,11 +90,14 @@ fEditor 是面向写作者与开发者的桌面文本编辑器：Markdown、JSON
 | 搜索替换 | 对所有文本标签一致生效（含 txt）：大小写敏感、全词匹配、正则、选区内替换、查找上一个/下一个、替换单个与全部替换 |
 | 列块模式 | 对所有文本标签一致生效（含 txt）：矩形拖选、按行拆分多光标、上下添加光标、多光标同时输入/删除、`Esc` 回到单光标 |
 | 文件 | 打开、保存、另存为、拖放打开、命令行参数传路径 |
-| 文件树 | 左侧资源管理器：目录浏览、展开/折叠、双击打开、定位当前文件 |
+| 文件树 | 资源管理器：目录浏览、展开/折叠、双击打开、定位当前文件；顶部路径面包屑可点击逐级切换工作区，右键任一级目录可新建、复制路径、定位、查看属性、打开终端与使用 Git 操作；文件右键支持用系统默认程序打开 |
+| 快速访问 | 侧栏顶部固定常用目录（目录右键或区块右上角 `+`），未打开工作区时侧栏也可显示，单击直接切换工作区；可在资源管理器或集成终端中打开、一键取消固定；拖拽固定项可调整顺序，顺序与折叠状态随会话保存 |
 | 终端 | 底部集成终端（xterm.js + PTY），启动时默认展示；跟随当前文件/工作区切换目录 |
 | Git | 文件树按 Git 状态着色（文件与目录，保存/暂存/撤销后自动刷新）；右键菜单：查看状态 / 终端日志（按文件或目录过滤）/ 拉取 / 推送 / 提交改动；commit 前弹窗列出彩色改动清单（新增/修改/删除/未跟踪分色）；单文件可对比差异（与 HEAD 或历史提交，打开为独立只读对比标签，含词级高亮、未改动折叠、上一处/下一处改动导航，右侧优先取编辑器未保存内容），并支持撤销修改、加入暂存区 |
 | 文件类型 | 见下文「支持的格式」：文本类可编辑，PDF / DOCX / 图片 / 音视频 / 压缩包只读预览；其余二进制文件拒绝打开 |
-| 预览 | Markdown / SVG 切换式预览（净化后 HTML / 图形），预览态只读不可编辑；打开 Markdown 直接进入预览面板（带渲染进度提示，不闪现编辑模式） |
+| 预览 | Markdown / HTML / SVG / 思维导图文本 / CSV 切换式预览，预览态只读不可编辑；打开 Markdown 直接进入预览面板（带渲染进度提示，不闪现编辑模式）；Markdown 代码块按语言着色 |
+| HTML 预览 | 页面在沙箱 iframe 中渲染，相对 CSS / 图片 / 字体可正常加载；默认禁用脚本，可在预览右上角切换为交互模式（隔离沙箱，无法访问应用接口）；未保存内容只做静态预览 |
+| 代码预览 | JSON / YAML / TOML / XML / CSS / JS / TS / Java / Go / Rust / Python / Shell / SQL 等代码与配置文件支持 `Ctrl+E` 只读高亮预览；超过 2 MB 只显示原文不做着色 |
 | 二进制预览 | PDF 分页懒渲染、DOCX 分页排版、图片缩放与 1:1 查看、音视频播放（倍速、循环）、压缩包结构树（过滤 / 展开折叠 / 双击条目预览）；切走标签时释放 PDF 资源 |
 | 状态栏 | 行列号、字数、编码、EOL、语言模式、光标数量 / 列块状态、保存状态 |
 | 编码 | UTF-8 / GBK / GB18030 读取与按原编码回写，保留 BOM 与 CRLF |
@@ -109,12 +113,16 @@ fEditor 是面向写作者与开发者的桌面文本编辑器：Markdown、JSON
 | YAML | `.yaml` `.yml` | 语法高亮、格式化（保留注释与键顺序） |
 | TOML | `.toml` | 语法高亮、格式化（会丢注释，先确认） |
 | XML | `.xml` `.xsd` `.xsl` `.xslt` `.plist` `.csproj` `.xaml` `.resx` `.config` `.wsdl` `.rss` `.atom` `.props` `.targets` | 语法高亮、按标签折叠 |
-| HTML | `.html` `.htm` `.xhtml` `.vue` | 语法高亮（内嵌 CSS / JS 分色）、按标签折叠 |
+| HTML | `.html` `.htm` | 语法高亮、网页预览（默认禁脚本，可切换交互）、按标签折叠 |
+| Vue / XHTML | `.vue` `.xhtml` | 语法高亮（内嵌 CSS / JS 分色）、按标签折叠 |
 | CSS | `.css` `.less` `.scss` `.sass` | 语法高亮（less 用 CSS 词法，scss/sass 用 Sass 词法） |
 | JavaScript / TypeScript | `.js` `.mjs` `.cjs` `.jsx` `.ts` `.mts` `.cts` `.tsx` | 语法高亮、按块折叠 |
 | SQL / 配置 / 脚本 | `.sql` `.ini` `.properties` `.env*` `.sh` `.bash` `.zsh` `.ps1` `.psm1` `Dockerfile` | 语法高亮（流式词法，无折叠） |
+| 日志 | `.log` | 时间戳、ERROR / WARN / INFO / DEBUG 级别、URL、路径、异常类名着色 |
 | SVG | `.svg` | 文本编辑 + 图形预览（默认进预览，`<img>` 渲染不执行脚本） |
-| 其他文本 | 无扩展名白名单，如 `.txt` `.log` `.csv` 及未列出的源码扩展名 | 纯文本编辑，无语法高亮 |
+| 其他文本 | 无扩展名白名单，如 `.txt` `.csv` 及未列出的源码扩展名 | 纯文本编辑，无语法高亮 |
+
+代码与配置文件除编辑外还提供只读语法高亮预览（`Ctrl+E` 切换，预览态不可编辑）：JSON、YAML、TOML、XML、CSS、JS/TS、Java、Go、Rust、Python、Shell、SQL 等；`.html` / `.htm` 的 `Ctrl+E` 改为网页渲染预览（默认禁用脚本，可在预览右上角切换交互模式）；Markdown 预览里的围栏代码块同样按语言着色。高亮使用 `highlight.js`（common 语言集），仅在预览真正出现代码时按需加载。
 
 编码：UTF-8 / UTF-8 BOM / GBK / GB18030 自动探测并原样回写；前 8 KB 含 NUL 的文件按二进制拒绝。
 
@@ -369,7 +377,7 @@ scripts\register-context-menu.bat   # 注册资源管理器右键菜单（也可
 | macOS 签名与公证证书 | 未确认是否具备 | 内测先出未签名 `.app`，正式交付前补签名 |
 | CI runner 可用性 | 未确认 | 有 CI 权限优先用双 runner；否则提供 mac 本地构建步骤 |
 | 会话恢复与未保存内容 | 不保草稿 | 后续做草稿区，需同时定义草稿与磁盘冲突规则 |
-| 语法高亮范围 | Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL / INI / Shell | 按需继续加语言包；二进制文件一律拒绝 |
+| 语法高亮范围 | Markdown / JSON / YAML / TOML / XML / HTML / CSS / JS / TS / SQL / INI / Shell / 日志 | 按需继续加语言包；二进制文件一律拒绝 |
 | 列块快捷键冲突 | mac 的 `Option` / `Cmd+Alt` 组合可能被系统占用 | 实机验证，提供备用组合 |
 | 正则替换范围 | 基础正则匹配与替换 | 捕获组引用 `$1` 等后续支持 |
 | WebView2 依赖 | Win11 自带，老 Win10 可能缺运行时 | 交付说明里注明，必要时附 Evergreen 引导 |

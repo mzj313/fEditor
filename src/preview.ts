@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { canonicalLanguage, ensureHighlighter, loadedHighlighter } from "./syntax-highlight";
 
 let rendererPromise: Promise<{
   render: (text: string) => string;
@@ -13,6 +14,20 @@ async function createRenderer(): Promise<{ render: (text: string) => string }> {
     html: true,
     linkify: true,
     breaks: false,
+    // 返回以 <pre 开头的完整结构时 markdown-it 会跳过自带的包裹层，
+    // 代码块因此能直接沿用 highlight.js 的主题类名
+    highlight: (code, lang) => {
+      const hljs = loadedHighlighter();
+      if (!hljs || !lang) return "";
+      const name = canonicalLanguage(lang);
+      if (!name) return "";
+      try {
+        const html = hljs.highlight(code, { language: name, ignoreIllegals: true }).value;
+        return `<pre class="hljs code-block"><code class="hljs language-${name}">${html}</code></pre>`;
+      } catch {
+        return "";
+      }
+    },
   });
   // 任务列表（- [ ] / - [x]）markdown-it 默认不支持，会把方括号原样输出成「[]」。
   // 这里把列表项开头的复选框语法换成方框符号，保证预览里能看出勾选状态。
@@ -47,8 +62,13 @@ async function createRenderer(): Promise<{ render: (text: string) => string }> {
 }
 
 export async function renderMarkdown(text: string): Promise<string> {
-  if (!rendererPromise) rendererPromise = createRenderer();
-  const renderer = await rendererPromise;
+  // fence 渲染是同步的，有代码块时必须先把高亮器加载完，否则整篇都不着色；
+  // 加载失败只影响着色，不能让整篇预览挂掉
+  const tasks: Promise<unknown>[] = [];
+  if (text.includes("```") || text.includes("~~~")) tasks.push(ensureHighlighter().catch(() => null));
+  const rendererReady = rendererPromise ?? (rendererPromise = createRenderer());
+  await Promise.all([...tasks, rendererReady]);
+  const renderer = await rendererReady;
   return renderer.render(text);
 }
 
@@ -189,9 +209,8 @@ export async function resolveLocalImages(
   basePath: string | null,
 ): Promise<void> {
   if (!basePath) return; // 未命名文档没有基准目录，无从推断相对路径
-  // 文档里的路径来自文件内容而非用户选择：只解析图片扩展名，
-  // 并把读取范围限定在文档所在目录内
-  const baseDir = dirname(basePath);
+  // 文档里的路径来自文件内容而非用户选择：读取范围不再限制在文档目录内
+  // （笔记库常用 ../images 引用同级目录），安全边界交给图片扩展名白名单兜住
   const images = Array.from(container.querySelectorAll<HTMLImageElement>("img"));
 
   await Promise.all(
@@ -216,7 +235,6 @@ export async function resolveLocalImages(
       try {
         const base64 = await invoke<string>("read_file_base64", {
           path: target,
-          root: baseDir,
         });
         img.src = `data:${mime};base64,${base64}`;
       } catch {

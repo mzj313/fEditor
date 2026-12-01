@@ -1,10 +1,16 @@
 import type { EditorController } from "./editor";
 import type { FileTree } from "./file-tree";
-import type { SessionData } from "./session";
+import { scheduleSessionSave, type SessionData } from "./session";
 import { normalizePath, type Tab, type TabStore } from "./tabs";
 
 const recentLimit = 10;
 let recent: string[] = [];
+/** 快速访问固定的目录；数组顺序就是显示顺序 */
+let pinned: string[] = [];
+let pinnedCollapsed = false;
+
+/** 固定项变化时派发，侧栏据此重绘并按可见性显隐 */
+export const QUICK_ACCESS_CHANGED = "quick-access-changed";
 
 let store: TabStore | null = null;
 let editor: EditorController | null = null;
@@ -86,7 +92,81 @@ export function buildSession(): SessionData {
     updatedAt: Date.now(),
     root: treeRef.currentRoot,
     treeExpanded: treeRef.expandedDirs,
+    pinned: [...pinned],
+    pinnedCollapsed,
   };
+}
+
+/** 启动时恢复快速访问列表，不触发保存与重绘 */
+export function setPinned(paths: string[]): void {
+  const seen = new Set<string>();
+  pinned = paths.filter((path) => {
+    const key = normalizePath(path);
+    if (!path || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+export function getPinned(): string[] {
+  return pinned;
+}
+
+export function isPinned(path: string): boolean {
+  const key = normalizePath(path);
+  return pinned.some((item) => normalizePath(item) === key);
+}
+
+/** 固定项增删后统一落盘并通知侧栏重绘 */
+function notifyPinned(): void {
+  scheduleSessionSave(buildSession);
+  window.dispatchEvent(new CustomEvent(QUICK_ACCESS_CHANGED));
+}
+
+export function addPinned(path: string): boolean {
+  if (!path || isPinned(path)) return false;
+  pinned.push(path);
+  notifyPinned();
+  return true;
+}
+
+/**
+ * 拖拽排序：from 为原索引，insertAt 为插入到原数组的位置（0 ~ 长度），
+ * 向下拖动时插入位要回退一位，否则会落到目标项后面
+ */
+export function movePinned(from: number, insertAt: number): void {
+  if (from < 0 || from >= pinned.length) return;
+  const pos = Math.max(0, Math.min(pinned.length, insertAt));
+  // 放回原位或紧随原位都视为没动
+  if (pos === from || pos === from + 1) return;
+  const [item] = pinned.splice(from, 1);
+  pinned.splice(from < pos ? pos - 1 : pos, 0, item);
+  notifyPinned();
+}
+
+export function removePinned(path: string): boolean {
+  const key = normalizePath(path);
+  const next = pinned.filter((item) => normalizePath(item) !== key);
+  if (next.length === pinned.length) return false;
+  pinned = next;
+  notifyPinned();
+  return true;
+}
+
+export function isQuickAccessCollapsed(): boolean {
+  return pinnedCollapsed;
+}
+
+/** 启动恢复用：只改内存，不触发会话写入 */
+export function setQuickAccessCollapsed(collapsed: boolean): void {
+  pinnedCollapsed = collapsed;
+}
+
+/** 用户点击折叠/展开：切换状态并落盘 */
+export function toggleQuickAccessCollapsed(): boolean {
+  pinnedCollapsed = !pinnedCollapsed;
+  scheduleSessionSave(buildSession);
+  return pinnedCollapsed;
 }
 
 export function addRecent(path: string): void {

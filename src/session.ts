@@ -41,6 +41,10 @@ export interface SessionData {
   root?: string | null;
   /** 上次展开的目录集合，用于恢复文件树状态 */
   treeExpanded?: string[];
+  /** 快速访问里固定的目录，数组顺序就是显示顺序 */
+  pinned?: string[];
+  /** 快速访问区块是否折叠 */
+  pinnedCollapsed?: boolean;
 }
 
 let timer: number | undefined;

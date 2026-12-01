@@ -15,6 +15,7 @@ import { bracketMatching, HighlightStyle, defaultHighlightStyle, indentOnInput, 
 import { highlightSelectionMatches } from "@codemirror/search";
 import { tags } from "@lezer/highlight";
 import { openFindDialog } from "./find-dialog";
+import { logTags } from "./log-lang";
 import { searchModule } from "./search";
 import { hoverTranslate } from "./translate-tooltip";
 import { markdownImagePaste } from "./md-image";
@@ -55,6 +56,13 @@ const darkHighlight = HighlightStyle.define([
   { tag: tags.invalid, color: "#960050" },
   // XML 的 DOCTYPE 声明在默认配色里和正文太接近，单独压暗一点
   { tag: tags.documentMeta, color: "#75715e" },
+  // 日志文件：时间戳、级别、路径各有颜色，ERROR/WARN 加粗突出
+  { tag: logTags.timestamp, color: "#ae81ff" },
+  { tag: logTags.error, color: "#f92672", fontWeight: "bold" },
+  { tag: logTags.warn, color: "#e6db74", fontWeight: "bold" },
+  { tag: logTags.info, color: "#66d9ef" },
+  { tag: logTags.debug, color: "#75715e" },
+  { tag: logTags.path, color: "#a6e22e" },
 ]);
 
 const darkTheme = [
@@ -95,6 +103,13 @@ const lightHighlight = HighlightStyle.define([
   { tag: tags.attributeName, color: "#b45309" },
   { tag: tags.attributeValue, color: "#15803d" },
   { tag: [tags.documentMeta, tags.processingInstruction], color: "#7c3aed" },
+  // 日志文件配色：与深色主题保持一致的分组，色值换成亮底可读的版本
+  { tag: logTags.timestamp, color: "#7c3aed" },
+  { tag: logTags.error, color: "#d1242f", fontWeight: "bold" },
+  { tag: logTags.warn, color: "#b45309", fontWeight: "bold" },
+  { tag: logTags.info, color: "#2563c9" },
+  { tag: logTags.debug, color: "#6b7280" },
+  { tag: logTags.path, color: "#15803d" },
 ]);
 
 const lightTheme = [

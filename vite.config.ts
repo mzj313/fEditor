@@ -1,6 +1,13 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+  resolve: {
+    // 播放器沿用独立项目的 @/ 风格导入；主程序仍使用相对路径，互不影响
+    alias: {
+      "@": fileURLToPath(new URL("./src/player", import.meta.url)),
+    },
+  },
   clearScreen: false,
   server: {
     port: 1420,
@@ -17,6 +24,7 @@ export default defineConfig({
       input: {
         main: "index.html",
         "desktop-lyrics": "src/pages/desktop-lyrics.html",
+        "audio-player": "src/pages/audio-player.html",
       },
     },
   },
