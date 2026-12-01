@@ -87,16 +87,21 @@ function renderCpuCard(sys: SystemInfo): HTMLElement {
   const first = sys.cpus[0];
   const cores = sys.cpus.reduce((sum, cpu) => sum + cpu.cores, 0);
   const threads = sys.cpus.reduce((sum, cpu) => sum + cpu.threads, 0);
-  const clock = first
-    ? first.maxClockMhz >= 1000
-      ? `${(first.maxClockMhz / 1000).toFixed(2)} GHz`
-      : `${first.maxClockMhz} MHz`
-    : "";
+  const clock =
+    first && first.maxClockMhz > 0
+      ? first.maxClockMhz >= 1000
+        ? `${(first.maxClockMhz / 1000).toFixed(2)} GHz`
+        : `${first.maxClockMhz} MHz`
+      : "";
 
   card.append(
     head,
     el("div", "sys-detail", first?.name ?? "未读取到处理器"),
-    el("div", "sys-detail dim", first ? `${cores} 核 ${threads} 线程 · ${clock}` : ""),
+    el(
+      "div",
+      "sys-detail dim",
+      first ? [`${cores} 核 ${threads} 线程`, clock].filter(Boolean).join(" · ") : "",
+    ),
     usageBar(sys.cpuUsage),
   );
   return card;
@@ -191,11 +196,14 @@ export default {
   mount(host, ctx: PluginContext) {
     host.replaceChildren();
     host.classList.add("disk-root");
+    const isMac = navigator.userAgent.includes("Mac OS X");
 
     const bar = el("div", "disk-bar");
     const refresh = el("button", "disk-refresh", "刷新");
     const detail = el("button", "disk-refresh", "读取详细数据（需授权）");
     detail.title = "温度与健康度需要管理员权限，点击会弹出一次 UAC 确认";
+    // macOS 没有提权读取温度/磨损的实现，隐藏这个按钮
+    if (isMac) detail.hidden = true;
     const autoLabel = el("label", "disk-auto");
     const autoInput = el("input");
     autoInput.type = "checkbox";
@@ -305,7 +313,7 @@ export default {
     void load();
     // 打开面板直接申请一次提权，温度/健康度不用再点按钮；
     // 60 秒内重复打开不再申请，避免频繁打扰
-    if (Date.now() - elevatedAt > 60_000) void loadDetailed();
+    if (!isMac && Date.now() - elevatedAt > 60_000) void loadDetailed();
 
     return () => {
       if (timer !== null) window.clearInterval(timer);

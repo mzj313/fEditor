@@ -35,16 +35,16 @@ pub struct Overview {
 }
 
 /// 静态信息（CPU 型号、磁盘型号/容量）几乎不变，缓存后刷新只查使用率与内存
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 struct StaticInfo {
     cpus: Vec<CpuInfo>,
     disks: Vec<DiskHealth>,
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 static STATIC_CACHE: std::sync::Mutex<Option<(std::time::Instant, StaticInfo)>> =
     std::sync::Mutex::new(None);
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 const STATIC_TTL_SECS: u64 = 600;
 
 #[tauri::command]
@@ -344,7 +344,7 @@ fn parse_cpus(value: &serde_json::Value) -> Vec<CpuInfo> {
         .unwrap_or_default()
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 fn json_str(value: &serde_json::Value, key: &str) -> String {
     value
         .get(key)
@@ -358,14 +358,262 @@ fn json_num(value: &serde_json::Value, key: &str) -> Option<i64> {
     value.get(key).and_then(|v| v.as_i64())
 }
 
-#[cfg(not(target_os = "windows"))]
-fn read_overview_blocking() -> Result<Overview, String> {
-    Err("当前系统暂不支持系统信息读取（仅 Windows）".to_string())
+/* ---------------- macOS ---------------- */
+
+#[cfg(target_os = "macos")]
+fn run_mac_command(program: &str, args: &[&str]) -> Result<String, String> {
+    let output = std::process::Command::new(program)
+        .args(args)
+        .env("LC_ALL", "C")
+        .output()
+        .map_err(|e| format!("执行 {program} 失败：{e}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("{program} 执行失败：{}", stderr.trim()));
+    }
+    String::from_utf8(output.stdout).map_err(|e| format!("{program} 输出无法解析：{e}"))
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+fn mac_sysctl(key: &str) -> Option<String> {
+    run_mac_command("/usr/sbin/sysctl", &["-n", key])
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+#[cfg(target_os = "macos")]
+fn mac_sysctl_u64(key: &str) -> Option<u64> {
+    mac_sysctl(key).and_then(|value| value.parse().ok())
+}
+
+/// 内存可用量：free + inactive + speculative 页数，乘以页大小
+#[cfg(target_os = "macos")]
+fn read_mac_free_memory(total: u64) -> Result<u64, String> {
+    let output = run_mac_command("/usr/bin/vm_stat", &[])?;
+    let mut page_size = 4096u64;
+    if let Some(first) = output.lines().next() {
+        if let Some(index) = first.find("page size of ") {
+            let rest = &first[index + "page size of ".len()..];
+            page_size = rest
+                .split_whitespace()
+                .next()
+                .and_then(|value| value.parse().ok())
+                .unwrap_or(4096);
+        }
+    }
+
+    let mut pages = 0u64;
+    for line in output.lines() {
+        let Some((label, value)) = line.split_once(':') else {
+            continue;
+        };
+        if !matches!(
+            label.trim(),
+            "Pages free" | "Pages inactive" | "Pages speculative"
+        ) {
+            continue;
+        }
+        if let Some(count) = value
+            .trim()
+            .trim_end_matches('.')
+            .split_whitespace()
+            .next()
+            .and_then(|value| value.parse::<u64>().ok())
+        {
+            pages = pages.saturating_add(count);
+        }
+    }
+    Ok(pages.saturating_mul(page_size).min(total))
+}
+
+/// 从 top 的汇总行取闲置百分比，反推总使用率
+#[cfg(target_os = "macos")]
+fn read_mac_cpu_usage() -> Result<i64, String> {
+    let output = run_mac_command("/usr/bin/top", &["-l", "1", "-n", "0"])?;
+    for line in output.lines() {
+        let Some(rest) = line.trim_start().strip_prefix("CPU usage:") else {
+            continue;
+        };
+        let tokens: Vec<&str> = rest.split_whitespace().collect();
+        for (index, token) in tokens.iter().enumerate() {
+            if *token != "idle" || index == 0 {
+                continue;
+            }
+            if let Ok(idle) = tokens[index - 1].trim_end_matches('%').parse::<f64>() {
+                return Ok((100.0 - idle).round().clamp(0.0, 100.0) as i64);
+            }
+        }
+    }
+    Err("解析 CPU 使用率失败".to_string())
+}
+
+/// system_profiler 的数据类型有时返回数组、有时返回带 `_items` 的对象，
+/// 这里统一摊平成条目列表
+#[cfg(target_os = "macos")]
+fn sp_items<'a>(value: &'a serde_json::Value) -> Vec<&'a serde_json::Value> {
+    if let Some(array) = value.as_array() {
+        let mut items = Vec::new();
+        for item in array {
+            match item.get("_items").and_then(|value| value.as_array()) {
+                Some(inner) => items.extend(inner.iter()),
+                None => items.push(item),
+            }
+        }
+        items
+    } else {
+        value
+            .get("_items")
+            .and_then(|value| value.as_array())
+            .map(|array| array.iter().collect())
+            .unwrap_or_default()
+    }
+}
+
+/// 日志式读取物理磁盘：NVMe 报告型号/固件/序列号，存储卷补外置盘
+#[cfg(target_os = "macos")]
+fn read_mac_disks() -> Result<Vec<DiskHealth>, String> {
+    let output = run_mac_command(
+        "/usr/sbin/system_profiler",
+        &["-json", "SPNVMeDataType", "SPStorageDataType"],
+    )?;
+    let root: serde_json::Value = serde_json::from_str(&output)
+        .map_err(|e| format!("解析磁盘信息失败：{e}"))?;
+
+    let mut disks = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+
+    for item in root.get("SPNVMeDataType").map(sp_items).unwrap_or_default() {
+        let model = json_str(item, "device_model");
+        let name = if model.is_empty() {
+            json_str(item, "_name")
+        } else {
+            model
+        };
+        if name.is_empty() || !seen.insert(name.clone()) {
+            continue;
+        }
+        disks.push(DiskHealth {
+            name,
+            size: item
+                .get("size_in_bytes")
+                .and_then(|value| value.as_u64())
+                .unwrap_or(0),
+            bus_type: "NVMe".to_string(),
+            media_type: "SSD".to_string(),
+            health: json_str(item, "smart_status"),
+            firmware: json_str(item, "device_revision"),
+            serial: json_str(item, "device_serial"),
+            temperature: None,
+            wear: None,
+            power_on_hours: None,
+        });
+    }
+
+    for item in root.get("SPStorageDataType").map(sp_items).unwrap_or_default() {
+        let Some(drive) = item.get("physical_drive") else {
+            continue;
+        };
+        let device = json_str(drive, "device_name");
+        let protocol = json_str(drive, "protocol");
+        if device.is_empty() || protocol == "Disk Image" || !seen.insert(device.clone()) {
+            continue;
+        }
+        let media = json_str(drive, "medium_type");
+        disks.push(DiskHealth {
+            name: if device.is_empty() {
+                json_str(item, "_name")
+            } else {
+                device
+            },
+            size: item
+                .get("size_in_bytes")
+                .and_then(|value| value.as_u64())
+                .unwrap_or(0),
+            bus_type: protocol,
+            media_type: match media.as_str() {
+                "ssd" => "SSD".to_string(),
+                "rotational" => "HDD".to_string(),
+                other => other.to_string(),
+            },
+            health: json_str(drive, "smart_status"),
+            firmware: String::new(),
+            serial: String::new(),
+            temperature: None,
+            wear: None,
+            power_on_hours: None,
+        });
+    }
+
+    Ok(disks)
+}
+
+#[cfg(target_os = "macos")]
+fn read_overview_blocking() -> Result<Overview, String> {
+    let total_memory = mac_sysctl_u64("hw.memsize").ok_or("读取内存总量失败")?;
+    let cached = STATIC_CACHE.lock().ok().and_then(|guard| {
+        guard.as_ref().and_then(|(at, info)| {
+            (at.elapsed().as_secs() < STATIC_TTL_SECS).then(|| StaticInfo {
+                cpus: info.cpus.clone(),
+                disks: info.disks.clone(),
+            })
+        })
+    });
+
+    let (cpus, disks) = match cached {
+        Some(info) => (info.cpus, info.disks),
+        None => {
+            let cpus = vec![CpuInfo {
+                name: mac_sysctl("machdep.cpu.brand_string").unwrap_or_else(|| "Apple Silicon".to_string()),
+                cores: mac_sysctl("hw.physicalcpu")
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(0),
+                threads: mac_sysctl("hw.logicalcpu")
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(0),
+                max_clock_mhz: mac_sysctl("hw.cpufrequency_max")
+                    .and_then(|value| value.parse::<i64>().ok())
+                    .map(|hz| hz / 1_000_000)
+                    .unwrap_or(0),
+            }];
+            let disks = read_mac_disks()?;
+            if let Ok(mut guard) = STATIC_CACHE.lock() {
+                *guard = Some((
+                    std::time::Instant::now(),
+                    StaticInfo {
+                        cpus: cpus.clone(),
+                        disks: disks.clone(),
+                    },
+                ));
+            }
+            (cpus, disks)
+        }
+    };
+
+    Ok(Overview {
+        system: SystemInfo {
+            cpus,
+            cpu_usage: read_mac_cpu_usage()?,
+            total_memory,
+            free_memory: read_mac_free_memory(total_memory)?,
+        },
+        disks,
+    })
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn read_overview_blocking() -> Result<Overview, String> {
+    Err("当前系统暂不支持系统信息读取（仅 Windows / macOS）".to_string())
+}
+
+#[cfg(target_os = "macos")]
 fn read_disk_health_elevated_blocking() -> Result<Vec<DiskHealth>, String> {
-    Err("当前系统暂不支持磁盘健康读取（仅 Windows）".to_string())
+    Err("macOS 暂不支持读取磁盘温度与磨损数据".to_string())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn read_disk_health_elevated_blocking() -> Result<Vec<DiskHealth>, String> {
+    Err("当前系统暂不支持磁盘健康读取（仅 Windows / macOS）".to_string())
 }
 
 /* ---------------- CPU / 内存 ---------------- */
