@@ -146,8 +146,28 @@ pub fn update_restart(launcher: String, app: AppHandle) -> Result<(), String> {
 /// 自动更新不可用（开发模式直接运行主程序）时，打开 release 页面手动下载
 #[tauri::command]
 pub fn open_release_page() -> Result<(), String> {
-    std::process::Command::new("cmd")
-        .args(["/c", "start", "", RELEASE_PAGE])
+    #[cfg(target_os = "windows")]
+    let mut command = {
+        let mut command = std::process::Command::new("cmd");
+        command.args(["/c", "start", "", RELEASE_PAGE]);
+        command
+    };
+
+    #[cfg(target_os = "macos")]
+    let mut command = {
+        let mut command = std::process::Command::new("open");
+        command.arg(RELEASE_PAGE);
+        command
+    };
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut command = {
+        let mut command = std::process::Command::new("xdg-open");
+        command.arg(RELEASE_PAGE);
+        command
+    };
+
+    command
         .spawn()
         .map_err(|e| format!("打开浏览器失败：{e}"))?;
     Ok(())
