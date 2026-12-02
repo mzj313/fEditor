@@ -66,10 +66,11 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   if (entry && !entry.isDir && openPath) {
     entries.push({ type: "item", label: "用新标签打开", action: () => void openPath?.(entry.path) });
   }
-  // Git 是受版本控制目录里的高频操作，按 IDEA 习惯放在靠上位置
+  // Git 是受版本控制目录里的高频操作，按 IDEA 习惯放在靠上位置；
+  // 目录行右键时把范围限定在该目录，文件/空白处仍为整个仓库
   if (repo) {
     next();
-    entries.push(...gitMenuEntries(target, logScope, entry));
+    entries.push(...gitMenuEntries(target, logScope, entry, entry?.isDir ? entry.path : undefined));
   }
   // 新建与刷新只对空白处或目录有意义，文件行走它们只会误导
   const onFolder = !entry || entry.isDir;
@@ -136,7 +137,7 @@ export async function showFolderMenu(dir: string, event: MouseEvent): Promise<vo
     }
   };
   if (repo) {
-    entries.push(...gitMenuEntries(dir, ".", null));
+    entries.push(...gitMenuEntries(dir, ".", null, dir));
   }
   next();
   entries.push(
@@ -206,7 +207,12 @@ function pinEntry(path: string): MenuEntry {
     : { type: "item", label: "固定到快速访问", action: () => addPinned(path) };
 }
 
-function gitMenuEntries(dir: string, logScope: string, entry: TreeEntry | null): MenuEntry[] {  // 菜单文字统一中文；会落到终端执行的项在括号里保留命令名，便于对照
+function gitMenuEntries(
+  dir: string,
+  logScope: string,
+  entry: TreeEntry | null,
+  scopeDir?: string,
+): MenuEntry[] {  // 菜单文字统一中文；会落到终端执行的项在括号里保留命令名，便于对照
   const entries: MenuEntry[] = [];
   // 文本文件才提供差异对比与写操作；PDF/图片等二进制文件直接对比没有意义
   if (entry && !entry.isDir && binaryKindOf(entry.name) === null) {
@@ -233,7 +239,7 @@ function gitMenuEntries(dir: string, logScope: string, entry: TreeEntry | null):
     { type: "separator" },
     { type: "item", label: "拉取（git pull）", action: () => void terminal?.run(dir, "git pull") },
     { type: "item", label: "推送（git push）", action: () => void terminal?.run(dir, "git push") },
-    { type: "item", label: "提交改动…（git commit）", action: () => void commitAllChanges(dir) },
+    { type: "item", label: "提交改动…（git commit）", action: () => void commitAllChanges(dir, scopeDir) },
   );
   return [{ type: "submenu", label: "Git", entries }];
 }
@@ -293,6 +299,29 @@ function parseStatusPaths(line: string): { left: string; right: string } {
   return { left: clean(rest.slice(0, arrow)), right: clean(rest.slice(arrow + 4)) };
 }
 
+/** Windows 盘符不区分大小写；其余平台保持原样 */
+function foldPath(path: string): string {
+  return /^[A-Za-z]:/.test(path) ? path.toLowerCase() : path;
+}
+
+/** target 相对仓库根的子路径；不在仓库内或恰好是仓库根时返回空串 */
+function repoRelative(workRoot: string, target: string): string {
+  const root = workRoot.replace(/\\/g, "/").replace(/\/+$/, "");
+  const path = target.replace(/\\/g, "/").replace(/\/+$/, "");
+  const foldedRoot = foldPath(root);
+  const foldedPath = foldPath(path);
+  if (foldedPath === foldedRoot || !foldedPath.startsWith(`${foldedRoot}/`)) return "";
+  return path.slice(root.length + 1);
+}
+
+/** rel 是否落在 scope 目录内；scope 为空表示不限范围 */
+function inScope(rel: string, scope: string): boolean {
+  if (!scope) return true;
+  const foldedRel = foldPath(rel);
+  const foldedScope = foldPath(scope);
+  return foldedRel === foldedScope || foldedRel.startsWith(`${foldedScope}/`);
+}
+
 interface ChangePicker {
   element: HTMLElement;
   /** 当前勾选的文件路径；弹窗关闭后仍可读取 */
@@ -325,9 +354,10 @@ function hint(text: string): HTMLDivElement {
 
 /**
  * 把 git status --porcelain 的行渲染成带复选框的清单：
- * 左侧勾选决定是否提交，单击行在右侧预览与 HEAD 的差异（与 IDEA 一致）
+ * 左侧勾选决定是否提交，单击行在右侧预览与 HEAD 的差异（与 IDEA 一致）；
+ * 文件按完整目录层级折叠，文件夹复选框级联到子文件
  */
-function buildChangePicker(changes: string[], workRoot: string): ChangePicker {
+function buildChangePicker(changes: string[], workRoot: string, scopeLabel = ""): ChangePicker {
   const wrap = document.createElement("div");
   wrap.className = "commit-picker";
 
@@ -434,7 +464,9 @@ function buildChangePicker(changes: string[], workRoot: string): ChangePicker {
 
   const head = document.createElement("div");
   head.className = "commit-head";
-  head.textContent = `本次改动共 ${changes.length} 个文件，勾选要提交的；单击文件可预览改动。`;
+  head.textContent = scopeLabel
+    ? `本次改动共 ${changes.length} 个文件（仅 ${scopeLabel}）；勾选要提交的，单击文件可预览改动。`
+    : `本次改动共 ${changes.length} 个文件，勾选要提交的；单击文件可预览改动。`;
   wrap.append(head);
 
   const toolbar = document.createElement("div");
@@ -593,43 +625,169 @@ function buildChangePicker(changes: string[], workRoot: string): ChangePicker {
   msgLabel.append(msgTitle, msgInput);
   wrap.append(msgLabel);
 
+  // ---- 目录树：按完整路径层级折叠，文件夹复选框级联到子文件 ----
+  interface LeafNode {
+    kind: "file";
+    name: string;
+    /** 悬停提示：porcelain 的完整描述（重命名时含旧路径） */
+    title: string;
+    line: string;
+    left: string;
+    right: string;
+  }
+  interface DirNode {
+    kind: "dir";
+    name: string;
+    dirPath: string;
+    children: TreeNode[];
+    /** 渲染后回填：该目录下所有文件，供级联勾选与半选状态使用 */
+    leaves: PickerEntry[];
+  }
+  type TreeNode = DirNode | LeafNode;
+
+  const rootNodes: TreeNode[] = [];
+  const dirNodes = new Map<string, DirNode>();
+  for (const line of changes) {
+    const paths = parseStatusPaths(line);
+    const segments = paths.right.split("/").filter(Boolean);
+    const fileName = segments.pop() ?? paths.right;
+    let children = rootNodes;
+    let prefix = "";
+    for (const segment of segments) {
+      prefix = prefix ? `${prefix}/${segment}` : segment;
+      let dir = dirNodes.get(prefix);
+      if (!dir) {
+        dir = { kind: "dir", name: segment, dirPath: prefix, children: [], leaves: [] };
+        dirNodes.set(prefix, dir);
+        children.push(dir);
+      }
+      children = dir.children;
+    }
+    children.push({
+      kind: "file",
+      name: fileName,
+      title: line.slice(2),
+      line,
+      left: paths.left,
+      right: paths.right,
+    });
+  }
+
+  const sortNodes = (nodes: TreeNode[]): void => {
+    nodes.sort((a, b) => {
+      if (a.kind !== b.kind) return a.kind === "dir" ? -1 : 1;
+      return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    });
+    for (const node of nodes) if (node.kind === "dir") sortNodes(node.children);
+  };
+  sortNodes(rootNodes);
+
+  interface FolderView {
+    box: HTMLInputElement;
+    caret: HTMLSpanElement;
+    childWrap: HTMLDivElement;
+    expanded: boolean;
+  }
+  const folderViews: { node: DirNode; view: FolderView }[] = [];
+
   const syncCount = () => {
     const picked = entries.filter((entry) => entry.box.checked).length;
     count.textContent = `已选 ${picked} / ${entries.length}`;
     allBox.checked = picked === entries.length;
     allBox.indeterminate = picked > 0 && picked < entries.length;
+    // 文件夹：全选 / 半选 / 未选 三态
+    for (const { node, view } of folderViews) {
+      const total = node.leaves.length;
+      const on = node.leaves.filter((leaf) => leaf.box.checked).length;
+      view.box.checked = total > 0 && on === total;
+      view.box.indeterminate = on > 0 && on < total;
+    }
   };
 
-  for (const line of changes) {
-    const paths = parseStatusPaths(line);
+  const buildFileRow = (node: LeafNode, depth: number): PickerEntry => {
     const row = document.createElement("div");
     row.className = "commit-row";
+    row.style.paddingLeft = `${8 + depth * 14}px`;
 
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = true;
-    box.dataset.path = paths.right;
+    box.dataset.path = node.right;
     box.addEventListener("change", syncCount);
 
     const badge = document.createElement("span");
-    badge.textContent = line.slice(0, 2);
-    badge.style.cssText = `color:${statusColor(line.slice(0, 2))};font-weight:600;white-space:pre;`;
+    const code = node.line.slice(0, 2);
+    badge.textContent = code;
+    badge.style.cssText = `color:${statusColor(code)};font-weight:600;white-space:pre;`;
 
     const name = document.createElement("span");
     name.className = "commit-name";
-    name.textContent = line.slice(2);
+    name.textContent = node.name;
+    name.title = node.title;
 
     row.append(box, badge, name);
-    const entry: PickerEntry = { left: paths.left, right: paths.right, row, box };
+    const entry: PickerEntry = { left: node.left, right: node.right, row, box };
     // 勾选与预览互不影响：点复选框本身不切换预览
     row.addEventListener("click", (event) => {
       if ((event.target as HTMLElement).tagName === "INPUT") return;
       void select(entry);
     });
+    return entry;
+  };
 
-    list.append(row);
-    entries.push(entry);
-  }
+  /** 递归渲染，返回该子树里的全部文件（供上级目录级联） */
+  const renderNodes = (nodes: TreeNode[], depth: number, host: HTMLElement): PickerEntry[] => {
+    const collected: PickerEntry[] = [];
+    for (const node of nodes) {
+      if (node.kind === "file") {
+        const entry = buildFileRow(node, depth);
+        host.append(entry.row);
+        entries.push(entry);
+        collected.push(entry);
+        continue;
+      }
+
+      const row = document.createElement("div");
+      row.className = "commit-row commit-dir";
+      row.style.paddingLeft = `${8 + depth * 14}px`;
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = true;
+      const caret = document.createElement("span");
+      caret.className = "commit-caret";
+      caret.textContent = "▾";
+      const name = document.createElement("span");
+      name.className = "commit-name";
+      name.textContent = `${node.name}/`;
+      name.title = node.dirPath;
+      row.append(box, caret, name);
+
+      const childWrap = document.createElement("div");
+      childWrap.className = "commit-children";
+      host.append(row, childWrap);
+
+      const view: FolderView = { box, caret, childWrap, expanded: true };
+      folderViews.push({ node, view });
+      const leaves = renderNodes(node.children, depth + 1, childWrap);
+      node.leaves = leaves;
+      collected.push(...leaves);
+
+      // 点箭头或名称区域折叠/展开；复选框只负责级联勾选
+      row.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).tagName === "INPUT") return;
+        view.expanded = !view.expanded;
+        childWrap.hidden = !view.expanded;
+        caret.textContent = view.expanded ? "▾" : "▸";
+      });
+      box.addEventListener("change", () => {
+        for (const leaf of node.leaves) leaf.box.checked = box.checked;
+        syncCount();
+      });
+    }
+    return collected;
+  };
+
+  renderNodes(rootNodes, 0, list);
 
   allBox.addEventListener("change", () => {
     for (const entry of entries) entry.box.checked = allBox.checked;
@@ -669,7 +827,7 @@ function buildChangePicker(changes: string[], workRoot: string): ChangePicker {
   };
 }
 
-async function commitAllChanges(dir: string): Promise<void> {
+async function commitAllChanges(dir: string, scopeDir?: string): Promise<void> {
   // 存成局部常量：多个 await 之后模块级变量的类型收窄会失效
   const shell = terminal;
   if (!shell) return;
@@ -679,15 +837,24 @@ async function commitAllChanges(dir: string): Promise<void> {
     () => null,
   );
   const workRoot = repo?.root ?? dir;
-  // 提交前先展示改动清单，让用户勾选这次提交包含哪些文件
-  const changes = await invoke<string[]>("git_status", { path: workRoot }).catch(
+  // 目录行右键进入时只列该目录（含子目录）的改动；其余入口不限范围
+  const scope = scopeDir ? repoRelative(workRoot, scopeDir) : "";
+  let changes = await invoke<string[]>("git_status", { path: workRoot }).catch(
     () => [] as string[],
   );
+  if (scope) {
+    changes = changes.filter((line) => {
+      const paths = parseStatusPaths(line);
+      return inScope(paths.right, scope) || inScope(paths.left, scope);
+    });
+  }
   if (changes.length === 0) {
-    await message("没有可提交的改动（工作区是干净的）。");
+    await message(
+      scope ? `“${scope}”目录下没有可提交的改动。` : "没有可提交的改动（工作区是干净的）。",
+    );
     return;
   }
-  const picker = buildChangePicker(changes, workRoot);
+  const picker = buildChangePicker(changes, workRoot, scope ? `${scope}/` : "");
   try {
     // 清单与提交信息在同一个弹窗里；勾选或信息为空时提示后重新打开，保留已填状态
     let picked: string[] = [];

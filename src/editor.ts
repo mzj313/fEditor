@@ -49,6 +49,7 @@ const darkHighlight = HighlightStyle.define([
   { tag: [tags.className, tags.typeName, tags.namespace, tags.standard(tags.name)], color: "#66d9ef" },
   { tag: [tags.propertyName, tags.attributeName, tags.variableName], color: "#f8f8f2" },
   { tag: [tags.tagName, tags.angleBracket], color: "#f92672" },
+  { tag: tags.labelName, color: "#a6e22e" },
   { tag: [tags.heading, tags.strong], color: "#a6e22e", fontWeight: "bold" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: [tags.link, tags.url], color: "#66d9ef", textDecoration: "underline" },
@@ -103,6 +104,7 @@ const lightHighlight = HighlightStyle.define([
   { tag: tags.attributeName, color: "#b45309" },
   { tag: tags.attributeValue, color: "#15803d" },
   { tag: [tags.documentMeta, tags.processingInstruction], color: "#7c3aed" },
+  { tag: tags.labelName, color: "#0f766e" },
   // 日志文件配色：与深色主题保持一致的分组，色值换成亮底可读的版本
   { tag: logTags.timestamp, color: "#7c3aed" },
   { tag: logTags.error, color: "#d1242f", fontWeight: "bold" },

@@ -6,6 +6,7 @@ import { StreamLanguage, foldGutter, foldService, type StreamParser } from "@cod
 import type { Extension } from "@codemirror/state";
 import { jsonFoldService, jsonLanguage } from "./json-lang";
 import { logLanguage } from "./log-lang";
+import { batLanguage } from "./bat-lang";
 
 /** XML 家族结构一致，统一用官方 xml 包 */
 const XML_EXTENSIONS = new Set([
@@ -92,11 +93,16 @@ export async function languageSupportFor(title: string): Promise<Extension | nul
   if (PROPERTIES_EXTENSIONS.has(ext) || base.startsWith(".env")) {
     return legacy(async () => (await import("@codemirror/legacy-modes/mode/properties")).properties);
   }
-  if (ext === "sh" || ext === "bash" || ext === "zsh") {
+  // .command 是 macOS 上双击运行的 shell 脚本，语法与 sh 一致
+  if (ext === "sh" || ext === "bash" || ext === "zsh" || ext === "command") {
     return legacy(async () => (await import("@codemirror/legacy-modes/mode/shell")).shell);
   }
   if (ext === "ps1" || ext === "psm1") {
     return legacy(async () => (await import("@codemirror/legacy-modes/mode/powershell")).powerShell);
+  }
+  // Windows 批处理没有官方语法包，用自写的流式词法
+  if (ext === "bat" || ext === "cmd") {
+    return batLanguage;
   }
   if (base === "dockerfile" || ext === "dockerfile") {
     return legacy(async () => (await import("@codemirror/legacy-modes/mode/dockerfile")).dockerFile);

@@ -1651,6 +1651,18 @@ body.resizing-y {
   background: var(--selection);
 }
 
+.commit-dir {
+  font-weight: 600;
+  user-select: none;
+}
+
+.commit-caret {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  color: var(--text-dim);
+}
+
 .commit-name {
   min-width: 0;
   white-space: pre-wrap;

@@ -22,6 +22,12 @@ const EXTERNAL_MODIFIED: &str = "EXTERNAL_MODIFIED";
 const OPEN_EXTENSIONS: &[&str] = &[
     "md", "markdown", "txt", "text", "log", "sql", "json", "yaml", "yml", "csv", "ini", "xml",
     "toml", "rs", "ts", "js", "py", "java", "go", "c", "cpp", "h", "css", "html", "sh", "bat",
+    // 脚本类：.command 是 macOS 双击运行的 shell 脚本，漏掉会在原生对话框里置灰
+    "cmd", "command", "ps1", "psm1", "bash", "zsh",
+    // 前端与工程文件，file-langs 已支持高亮，白名单同步避免选不中
+    "jsx", "tsx", "vue", "mjs", "cjs", "mts", "cts", "scss", "less", "sass",
+    "properties", "env", "editorconfig", "xsd", "xsl", "xslt", "plist", "xaml",
+    "csproj", "props", "targets", "resx", "config", "wsdl", "dockerfile",
     "pdf", "docx", "png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "mp3", "m4a", "wav",
     "aac", "flac", "mp4", "webm",
     // 压缩包：结构预览用，.gz 单独列出以便对裸 gz 流给出明确提示；
@@ -34,6 +40,10 @@ const OPEN_EXTENSIONS: &[&str] = &[
 const TEXT_EXTENSIONS: &[&str] = &[
     "md", "markdown", "txt", "text", "log", "sql", "json", "yaml", "yml", "csv", "ini", "xml",
     "toml", "rs", "ts", "js", "py", "java", "go", "c", "cpp", "h", "css", "html", "sh", "bat",
+    "cmd", "command", "ps1", "psm1", "bash", "zsh",
+    "jsx", "tsx", "vue", "mjs", "cjs", "mts", "cts", "scss", "less", "sass",
+    "properties", "env", "editorconfig", "xsd", "xsl", "xslt", "plist", "xaml",
+    "csproj", "props", "targets", "resx", "config", "wsdl", "dockerfile",
 ];
 
 /// 目录树里忽略的目录名，避免把构建产物和缓存也展示出来
