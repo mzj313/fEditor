@@ -541,6 +541,7 @@ pub fn run() {
             fs_service::cli_dir,
             take_pending_open_paths,
             fs_service::list_audio_siblings,
+            fs_service::find_same_stem_pdf,
             fs_service::find_lyrics,
             desktop_lyrics::toggle_desktop_lyrics,
             desktop_lyrics::set_desktop_lyrics_size,

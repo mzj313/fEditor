@@ -1302,10 +1302,11 @@ pub fn cli_dir() -> Option<String> {
 /// 播放器用的同目录音频列表：按文件名排序，供「顺序播放 / 列表循环」找下一首。
 /// 扩展名与前端 tabs.rs 的音频判定保持一致，避免列出播不了的文件。
 const AUDIO_EXTENSIONS: &[&str] = &["mp3", "m4a", "wav", "aac", "flac"];
+const PDF_EXTENSIONS: &[&str] = &["pdf"];
 
-#[tauri::command]
-pub fn list_audio_siblings(path: String) -> Vec<String> {
-    let Some(dir) = Path::new(&path).parent() else {
+/// 同目录按扩展名筛选文件，忽略大小写并按文件名排序
+fn list_siblings(path: &str, extensions: &[&str]) -> Vec<String> {
+    let Some(dir) = Path::new(path).parent() else {
         return Vec::new();
     };
     let Ok(entries) = fs::read_dir(dir) else {
@@ -1318,7 +1319,7 @@ pub fn list_audio_siblings(path: String) -> Vec<String> {
         .filter(|item| {
             item.extension()
                 .and_then(|ext| ext.to_str())
-                .map(|ext| AUDIO_EXTENSIONS.iter().any(|known| ext.eq_ignore_ascii_case(known)))
+                .map(|ext| extensions.iter().any(|known| ext.eq_ignore_ascii_case(known)))
                 .unwrap_or(false)
         })
         .collect();
@@ -1329,6 +1330,25 @@ pub fn list_audio_siblings(path: String) -> Vec<String> {
             .unwrap_or_default()
     });
     files.iter().map(|item| display_path(item)).collect()
+}
+
+#[tauri::command]
+pub fn list_audio_siblings(path: String) -> Vec<String> {
+    list_siblings(&path, AUDIO_EXTENSIONS)
+}
+
+/// 同名 PDF：音频预览只与同目录、同文件名的 PDF 同步
+#[tauri::command]
+pub fn find_same_stem_pdf(path: String) -> Option<String> {
+    let stem = Path::new(&path).file_stem()?.to_string_lossy().to_lowercase();
+    list_siblings(&path, PDF_EXTENSIONS)
+        .into_iter()
+        .find(|candidate| {
+            Path::new(candidate)
+                .file_stem()
+                .map(|value| value.to_string_lossy().to_lowercase() == stem)
+                .unwrap_or(false)
+        })
 }
 
 #[derive(Serialize)]

@@ -1953,6 +1953,83 @@ body.resizing-y {
   margin-top: 18px;
 }
 
+/* 有同名 PDF 时：左侧播放控制，右侧整页 PDF */
+.audio-card.has-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+  max-width: none;
+  margin-top: 24px;
+  box-sizing: border-box;
+}
+
+.audio-card.has-sync .audio-main {
+  flex: 0 0 300px;
+  min-width: 0;
+}
+
+.audio-card.has-sync .sync-pdf {
+  flex: 1 1 480px;
+  min-width: 0;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.sync-pdf {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sync-pdf-stage {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.sync-pdf-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.sync-pdf-bar button {
+  padding: 1px 7px;
+  line-height: 1.4;
+}
+
+.sync-pdf-page {
+  font-variant-numeric: tabular-nums;
+}
+
+.sync-pdf-status {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+.sync-pdf-canvas {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.sync-pdf-canvas canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+}
+
 /* 歌词：有同名 .lrc 才显示，高度固定便于当前行滚动居中 */
 .media-lyrics {
   margin-top: 14px;
