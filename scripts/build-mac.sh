@@ -27,7 +27,8 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 ditto "$APP" "${STAGE}/${BRAND}.app"
 ln -s /Applications "${STAGE}/Applications"
-rm -f "$DMG"
+# -ov 已表示覆盖，这里不再先 rm：部分环境的 rm 包装器对不存在的文件会返回非零，
+# 在 set -e 下会让脚本在打印「生成 DMG」后静默退出
 hdiutil create -volname "$BRAND" -srcfolder "$STAGE" -ov -format UDZO -quiet "$DMG"
 
 echo
