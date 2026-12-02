@@ -133,6 +133,9 @@ async function renderBinaryPreviewInner(
 ): Promise<void> {
   teardownPdf();
   disposeSyncPdf();
+  // 上一次音频可能把工具栏挪进了音频栏；先放回原位置，
+  // 否则后面的 host.replaceChildren 会把工具栏连同旧卡片一起丢掉
+  prepareMediaToolbar(toolbar);
   toolbar.hidden = true;
   toolbar.replaceChildren();
 
@@ -1025,6 +1028,18 @@ function mediaErrorReason(code: number): string {
 
 /* ---------------- 音频 / PDF 同步 ---------------- */
 
+/** 顶部媒体工具栏的原位置：有 PDF 时临时移到左侧音频栏 */
+let mediaToolbarHome: { parent: Node; next: Node | null } | null = null;
+
+function prepareMediaToolbar(toolbar: HTMLElement): void {
+  if (!mediaToolbarHome && toolbar.parentElement) {
+    mediaToolbarHome = { parent: toolbar.parentElement, next: toolbar.nextSibling };
+  }
+  if (mediaToolbarHome && toolbar.parentElement !== mediaToolbarHome.parent) {
+    mediaToolbarHome.parent.insertBefore(toolbar, mediaToolbarHome.next);
+  }
+}
+
 interface SyncPdfSession {
   audio: HTMLAudioElement;
   audioPath: string;
@@ -1229,7 +1244,12 @@ function syncPdfFollow(session: SyncPdfSession): void {
 }
 
 /** 音频预览下方挂一个同目录 PDF 面板，不需要系统文件选择框 */
-function buildSyncPdfPanel(card: HTMLElement, audio: HTMLAudioElement, path: string): void {
+function buildSyncPdfPanel(
+  card: HTMLElement,
+  audio: HTMLAudioElement,
+  path: string,
+  toolbar: HTMLElement,
+): void {
   disposeSyncPdf();
 
   const panel = document.createElement("div");
@@ -1313,6 +1333,11 @@ function buildSyncPdfPanel(card: HTMLElement, audio: HTMLAudioElement, path: str
       }
       panel.hidden = false;
       card.classList.add("has-sync");
+      // 右侧只留 PDF：把整套媒体控件挪到左侧音频栏
+      const main = card.querySelector<HTMLElement>(".audio-main");
+      if (main) {
+        main.insertBefore(toolbar, main.querySelector(".media-lyrics"));
+      }
       label.textContent = `同步 PDF · ${basename(pdfPath)}`;
       void loadSyncPdfDocument(session, pdfPath);
     })
@@ -1368,7 +1393,7 @@ function renderAudio(host: HTMLElement, toolbar: HTMLElement, path: string): voi
   main.append(title, meta, player, lyrics);
   card.append(main);
   host.replaceChildren(card);
-  buildSyncPdfPanel(card, audio, path);
+  buildSyncPdfPanel(card, audio, path, toolbar);
 
   let fellBack = false;
   audio.onerror = () => {
@@ -1450,6 +1475,7 @@ function renderVideo(host: HTMLElement, toolbar: HTMLElement, path: string): voi
 
 function buildMediaToolbar(toolbar: HTMLElement, media: HTMLMediaElement, path: string): void {
   toolbar.hidden = false;
+  media.volume = getMediaVolume();
 
   const rateLabel = document.createElement("span");
   rateLabel.className = "media-label";
@@ -1495,6 +1521,24 @@ function buildMediaToolbar(toolbar: HTMLElement, media: HTMLMediaElement, path: 
   });
   const lyricsEntry = media instanceof HTMLAudioElement ? [lyricsButton] : [];
 
+  // 原生 controls 在窄容器或 WKWebView 下会隐藏音量，这里补一个始终可见的滑块
+  const volumeLabel = document.createElement("span");
+  volumeLabel.className = "media-label";
+  volumeLabel.textContent = "音量";
+  const volume = document.createElement("input");
+  volume.type = "range";
+  volume.className = "media-volume";
+  volume.min = "0";
+  volume.max = "100";
+  volume.step = "1";
+  volume.value = String(Math.round(getMediaVolume() * 100));
+  volume.title = "音量";
+  volume.addEventListener("input", () => {
+    const next = Number(volume.value) / 100;
+    media.volume = next;
+    setMediaVolume(next);
+  });
+
   const time = document.createElement("span");
   time.className = "media-time";
   const updateTime = (): void => {
@@ -1509,5 +1553,5 @@ function buildMediaToolbar(toolbar: HTMLElement, media: HTMLMediaElement, path: 
     void handleMediaEnded(media, path);
   };
 
-  toolbar.replaceChildren(rateLabel, ...rateButtons, modeButton, ...lyricsEntry, time);
+  toolbar.replaceChildren(rateLabel, ...rateButtons, modeButton, ...lyricsEntry, volumeLabel, volume, time);
 }

@@ -1970,6 +1970,25 @@ body.resizing-y {
   min-width: 0;
 }
 
+/* 播放控件挪进左侧后，工具栏改成可换行的小卡片，避免横向溢出 */
+.audio-main > #binary-toolbar {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
+.audio-main > #binary-toolbar .media-time {
+  margin-left: 0;
+}
+
+.audio-main > #binary-toolbar .media-volume {
+  width: 80px;
+}
+
 .audio-card.has-sync .sync-pdf {
   flex: 1 1 480px;
   min-width: 0;
@@ -2101,6 +2120,11 @@ body.resizing-y {
 .media-time {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+.media-volume {
+  width: 92px;
+  accent-color: var(--accent);
 }
 
 /* ---------------- 思维导图预览 ---------------- */
