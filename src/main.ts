@@ -297,7 +297,6 @@ function renderTabs(): void {
       const item = document.createElement("div");
       item.className = "tab" + (tab.id === store.activeId ? " active" : "");
       item.title = tab.path ?? tab.title;
-
       const label = document.createElement("span");
       label.className = "tab-title";
       label.textContent = tab.title;
@@ -331,7 +330,13 @@ function renderTabs(): void {
       });
       return item;
     }),
+    // ＋ 跟随标签流，随页签一起横向滚动
+    newTabButton,
   );
+  // 切换/新建后把活动页签滚进可视区，避免它被横向滚动挡在外面
+  tabbar
+    .querySelector<HTMLElement>(".tab.active")
+    ?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 async function boot(): Promise<void> {

@@ -34,17 +34,18 @@ pub struct Overview {
     pub disks: Vec<DiskHealth>,
 }
 
-/// 静态信息（CPU 型号、磁盘型号/容量）几乎不变，缓存后刷新只查使用率与内存
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+/// 静态信息（CPU 型号、磁盘型号/容量）几乎不变，缓存后刷新只查使用率与内存。
+/// Windows 已改用原生 API（毫秒级），这里只给 macOS 的 system_profiler 用
+#[cfg(target_os = "macos")]
 struct StaticInfo {
     cpus: Vec<CpuInfo>,
     disks: Vec<DiskHealth>,
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 static STATIC_CACHE: std::sync::Mutex<Option<(std::time::Instant, StaticInfo)>> =
     std::sync::Mutex::new(None);
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "macos")]
 const STATIC_TTL_SECS: u64 = 600;
 
 #[tauri::command]
@@ -117,19 +118,6 @@ $disks = Get-CimInstance Win32_DiskDrive | ForEach-Object {
 } | ConvertTo-Json -Compress -Depth 4
 "#;
 
-/// 缓存命中后的刷新：只查会变化的使用率与内存
-#[cfg(target_os = "windows")]
-const DYNAMIC_SCRIPT: &str = r#"
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-$perf = Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'" -ErrorAction SilentlyContinue
-$os = Get-CimInstance Win32_OperatingSystem
-[pscustomobject]@{
-  cpuUsage = if ($perf) { [int]$perf.PercentProcessorTime } else { 0 }
-  totalMemory = [long]$os.TotalVisibleMemorySize * 1024
-  freeMemory = [long]$os.FreePhysicalMemory * 1024
-} | ConvertTo-Json -Compress
-"#;
-
 #[cfg(target_os = "windows")]
 fn run_powershell(script: &str) -> Result<serde_json::Value, String> {
     use std::os::windows::process::CommandExt;
@@ -156,42 +144,15 @@ fn run_powershell(script: &str) -> Result<serde_json::Value, String> {
 
 #[cfg(target_os = "windows")]
 fn read_overview_blocking() -> Result<Overview, String> {
-    let cached = STATIC_CACHE.lock().ok().and_then(|guard| {
-        guard.as_ref().and_then(|(at, info)| {
-            (at.elapsed().as_secs() < STATIC_TTL_SECS).then(|| StaticInfo {
-                cpus: info.cpus.clone(),
-                disks: info.disks.clone(),
-            })
-        })
-    });
-
-    // 缓存有效：只跑动态脚本，省掉最慢的磁盘与 CPU 型号查询
-    if let Some(info) = cached {
-        let value = run_powershell(DYNAMIC_SCRIPT)?;
-        return Ok(Overview {
-            system: SystemInfo {
-                cpus: info.cpus,
-                cpu_usage: json_num(&value, "cpuUsage").unwrap_or(0),
-                total_memory: value.get("totalMemory").and_then(|v| v.as_u64()).unwrap_or(0),
-                free_memory: value.get("freeMemory").and_then(|v| v.as_u64()).unwrap_or(0),
-            },
-            disks: info.disks,
-        });
+    // 优先走原生 API：无需启动 PowerShell 进程，首次打开约 0.3 秒
+    if let Some(overview) = win_native::overview() {
+        return Ok(overview);
     }
 
+    // 原生读取失败（权限受限、特殊硬件）时回到 PowerShell 兜底
     let value = run_powershell(FULL_SCRIPT)?;
     let cpus = parse_cpus(&value);
     let disks = parse_disks_value(&value);
-    // 写缓存失败不影响本次结果
-    if let Ok(mut guard) = STATIC_CACHE.lock() {
-        *guard = Some((
-            std::time::Instant::now(),
-            StaticInfo {
-                cpus: cpus.clone(),
-                disks: disks.clone(),
-            },
-        ));
-    }
     Ok(Overview {
         system: SystemInfo {
             cpus,
@@ -201,6 +162,425 @@ fn read_overview_blocking() -> Result<Overview, String> {
         },
         disks,
     })
+}
+
+/// Windows 原生读取：CPU 使用率、内存、CPU 型号与物理磁盘都通过系统 API 直接取，
+/// 只有需要管理员权限的温度 / 磨损 / 通电时间仍走提权 PowerShell。
+#[cfg(target_os = "windows")]
+mod win_native {
+    use std::ffi::c_void;
+
+    use super::{CpuInfo, DiskHealth, Overview, SystemInfo};
+
+    const INVALID_HANDLE: isize = -1;
+    /// CTL_CODE(IOCTL_STORAGE_BASE, 0, METHOD_BUFFERED, FILE_ANY_ACCESS)
+    const IOCTL_STORAGE_QUERY_PROPERTY: u32 = 0x002D_1400;
+    const IOCTL_STORAGE_PREDICT_FAILURE: u32 = 0x002D_1100;
+    /// CTL_CODE(IOCTL_DISK_BASE, 0x0028, METHOD_BUFFERED, FILE_ANY_ACCESS)
+    const IOCTL_DISK_GET_DRIVE_GEOMETRY_EX: u32 = 0x0007_00A0;
+    const STORAGE_DEVICE_PROPERTY: u32 = 0;
+    const PROPERTY_STANDARD_QUERY: u32 = 0;
+    const RELATION_PROCESSOR_CORE: u32 = 0;
+    const ALL_PROCESSOR_GROUPS: u16 = 0xFFFF;
+
+    const HKEY_LOCAL_MACHINE: isize = 0x8000_0002u32 as isize;
+    const RRF_RT_REG_SZ: u32 = 0x0000_0002;
+    const RRF_RT_REG_DWORD: u32 = 0x0000_0010;
+
+    #[repr(C)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+
+    #[repr(C)]
+    struct StoragePropertyQuery {
+        property_id: u32,
+        query_type: u32,
+        additional: [u8; 1],
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetSystemTimes(idle: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
+        fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
+        fn GetLogicalProcessorInformationEx(
+            relationship: u32,
+            buffer: *mut c_void,
+            returned: *mut u32,
+        ) -> i32;
+        fn GetActiveProcessorCount(group: u16) -> u32;
+        fn CreateFileW(
+            file_name: *const u16,
+            desired_access: u32,
+            share_mode: u32,
+            security: *const c_void,
+            creation: u32,
+            flags: u32,
+            template: isize,
+        ) -> isize;
+        fn DeviceIoControl(
+            handle: isize,
+            code: u32,
+            in_buffer: *const c_void,
+            in_size: u32,
+            out_buffer: *mut c_void,
+            out_size: u32,
+            returned: *mut u32,
+            overlapped: *mut c_void,
+        ) -> i32;
+        fn CloseHandle(handle: isize) -> i32;
+    }
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn RegGetValueW(
+            key: isize,
+            sub_key: *const u16,
+            value: *const u16,
+            flags: u32,
+            value_type: *mut u32,
+            data: *mut c_void,
+            data_size: *mut u32,
+        ) -> i32;
+    }
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub(super) fn overview() -> Option<Overview> {
+        let cpus = vec![CpuInfo {
+            name: cpu_name()?,
+            cores: core_count(),
+            threads: thread_count(),
+            max_clock_mhz: cpu_max_mhz().unwrap_or(0),
+        }];
+        let (total_memory, free_memory) = memory()?;
+        let disks = disks();
+        if disks.is_empty() {
+            // 磁盘是概览的主体，拿不到就退回 PowerShell，避免只显示半张面板
+            return None;
+        }
+        Some(Overview {
+            system: SystemInfo {
+                cpus,
+                cpu_usage: cpu_usage(),
+                total_memory,
+                free_memory,
+            },
+            disks,
+        })
+    }
+
+    fn cpu_name() -> Option<String> {
+        let sub_key = wide("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0");
+        let value = wide("ProcessorNameString");
+        let mut buffer = vec![0u16; 256];
+        let mut size = (buffer.len() * 2) as u32;
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                sub_key.as_ptr(),
+                value.as_ptr(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                buffer.as_mut_ptr() as *mut c_void,
+                &mut size,
+            )
+        };
+        if status != 0 {
+            return None;
+        }
+        let len = buffer.iter().position(|ch| *ch == 0).unwrap_or(0);
+        let text = String::from_utf16_lossy(&buffer[..len]).trim().to_string();
+        (!text.is_empty()).then_some(text)
+    }
+
+    fn cpu_max_mhz() -> Option<i64> {
+        let sub_key = wide("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0");
+        let value = wide("~MHz");
+        let mut data = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        let status = unsafe {
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                sub_key.as_ptr(),
+                value.as_ptr(),
+                RRF_RT_REG_DWORD,
+                std::ptr::null_mut(),
+                (&mut data as *mut u32).cast(),
+                &mut size,
+            )
+        };
+        (status == 0 && data > 0).then_some(data as i64)
+    }
+
+    /// 物理核心数：统计 RelationProcessorCore 记录条数
+    fn core_count() -> i64 {
+        let mut needed = 0u32;
+        unsafe {
+            if GetLogicalProcessorInformationEx(
+                RELATION_PROCESSOR_CORE,
+                std::ptr::null_mut(),
+                &mut needed,
+            ) != 0
+                || needed == 0
+            {
+                return 0;
+            }
+            let mut buffer = vec![0u8; needed as usize];
+            if GetLogicalProcessorInformationEx(
+                RELATION_PROCESSOR_CORE,
+                buffer.as_mut_ptr().cast(),
+                &mut needed,
+            ) == 0
+            {
+                return 0;
+            }
+            let mut offset = 0usize;
+            let mut count = 0i64;
+            while offset + 8 <= needed as usize {
+                let relationship =
+                    u32::from_ne_bytes(buffer[offset..offset + 4].try_into().unwrap_or([0; 4]));
+                let size = u32::from_ne_bytes(
+                    buffer[offset + 4..offset + 8].try_into().unwrap_or([0; 4]),
+                ) as usize;
+                if size < 8 || offset + size > needed as usize {
+                    break;
+                }
+                if relationship == RELATION_PROCESSOR_CORE {
+                    count += 1;
+                }
+                offset += size;
+            }
+            count
+        }
+    }
+
+    fn thread_count() -> i64 {
+        let count = unsafe { GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) };
+        count as i64
+    }
+
+    fn system_times() -> Option<(u64, u64, u64)> {
+        let (mut idle, mut kernel, mut user) = (0u64, 0u64, 0u64);
+        let ok = unsafe { GetSystemTimes(&mut idle, &mut kernel, &mut user) };
+        (ok != 0).then_some((idle, kernel, user))
+    }
+
+    /// 两次采样求差值：kernel 时间包含 idle，需要先扣掉
+    fn cpu_usage() -> i64 {
+        let Some(first) = system_times() else {
+            return 0;
+        };
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let Some(second) = system_times() else {
+            return 0;
+        };
+        let idle = second.0.saturating_sub(first.0);
+        let total = second.1.saturating_sub(first.1) + second.2.saturating_sub(first.2);
+        if total == 0 {
+            return 0;
+        }
+        let busy = total.saturating_sub(idle);
+        ((busy as f64 / total as f64) * 100.0).round() as i64
+    }
+
+    fn memory() -> Option<(u64, u64)> {
+        let mut status = MemoryStatusEx {
+            length: std::mem::size_of::<MemoryStatusEx>() as u32,
+            memory_load: 0,
+            total_phys: 0,
+            avail_phys: 0,
+            total_page_file: 0,
+            avail_page_file: 0,
+            total_virtual: 0,
+            avail_virtual: 0,
+            avail_extended_virtual: 0,
+        };
+        let ok = unsafe { GlobalMemoryStatusEx(&mut status) };
+        (ok != 0).then_some((status.total_phys, status.avail_phys))
+    }
+
+    fn read_u32(bytes: &[u8], offset: usize) -> u32 {
+        bytes
+            .get(offset..offset + 4)
+            .and_then(|slice| slice.try_into().ok())
+            .map(u32::from_ne_bytes)
+            .unwrap_or(0)
+    }
+
+    /// 设备描述符里的字符串按偏移存放，0 表示没有
+    fn read_text(bytes: &[u8], offset: u32) -> String {
+        let offset = offset as usize;
+        if offset == 0 || offset >= bytes.len() {
+            return String::new();
+        }
+        let end = bytes[offset..]
+            .iter()
+            .position(|byte| *byte == 0)
+            .map(|len| offset + len)
+            .unwrap_or(bytes.len());
+        String::from_utf8_lossy(&bytes[offset..end]).trim().to_string()
+    }
+
+    fn bus_name(code: u32) -> String {
+        match code {
+            1 => "SCSI",
+            2 => "ATAPI",
+            3 => "ATA",
+            4 => "1394",
+            5 => "SSA",
+            6 => "Fibre",
+            7 => "USB",
+            8 => "RAID",
+            9 => "iSCSI",
+            10 => "SAS",
+            11 => "SATA",
+            12 => "SD",
+            13 => "MMC",
+            14 => "Virtual",
+            15 => "FileBackedVirtual",
+            16 => "Storage Spaces",
+            17 => "NVMe",
+            18 => "SCM",
+            19 => "UFS",
+            _ => "Unknown",
+        }
+        .to_string()
+    }
+
+    /// 物理磁盘型号/固件/序列号/总线类型；无管理员权限也能读
+    fn disk_descriptor(handle: isize) -> Option<Vec<u8>> {
+        let query = StoragePropertyQuery {
+            property_id: STORAGE_DEVICE_PROPERTY,
+            query_type: PROPERTY_STANDARD_QUERY,
+            additional: [0],
+        };
+        let mut buffer = vec![0u8; 1024];
+        let mut returned = 0u32;
+        let ok = unsafe {
+            DeviceIoControl(
+                handle,
+                IOCTL_STORAGE_QUERY_PROPERTY,
+                (&query as *const StoragePropertyQuery).cast(),
+                std::mem::size_of::<StoragePropertyQuery>() as u32,
+                buffer.as_mut_ptr().cast(),
+                buffer.len() as u32,
+                &mut returned,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 || returned < 36 {
+            return None;
+        }
+        buffer.truncate(returned as usize);
+        Some(buffer)
+    }
+
+    fn disk_length(handle: isize) -> u64 {
+        // GET_LENGTH_INFO 会被拒绝（需要 GENERIC_READ），几何信息接口无此限制：
+        // DISK_GEOMETRY_EX 前 24 字节是 DISK_GEOMETRY，紧随其后的 DiskSize 在偏移 24
+        let mut geometry = [0u8; 256];
+        let mut returned = 0u32;
+        let ok = unsafe {
+            DeviceIoControl(
+                handle,
+                IOCTL_DISK_GET_DRIVE_GEOMETRY_EX,
+                std::ptr::null(),
+                0,
+                geometry.as_mut_ptr().cast(),
+                geometry.len() as u32,
+                &mut returned,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 || returned < 32 {
+            return 0;
+        }
+        let length = i64::from_ne_bytes(geometry[24..32].try_into().unwrap_or_default());
+        if length <= 0 { 0 } else { length as u64 }
+    }
+
+    /// 预测性故障检测：大多数机器无需管理员即可读取；
+    /// 输出是 DWORD + 512 字节厂商数据，缓冲小了会报 ERROR_INSUFFICIENT_BUFFER
+    fn disk_health(handle: isize) -> String {
+        let mut result = [0u8; 1024];
+        let mut returned = 0u32;
+        let ok = unsafe {
+            DeviceIoControl(
+                handle,
+                IOCTL_STORAGE_PREDICT_FAILURE,
+                std::ptr::null(),
+                0,
+                result.as_mut_ptr().cast(),
+                result.len() as u32,
+                &mut returned,
+                std::ptr::null_mut(),
+            )
+        };
+        if ok == 0 {
+            return "—".to_string();
+        }
+        if read_u32(&result, 0) != 0 {
+            "Pred Fail".to_string()
+        } else {
+            "OK".to_string()
+        }
+    }
+
+    fn disks() -> Vec<DiskHealth> {
+        let mut disks = Vec::new();
+        for index in 0..16u32 {
+            let path = wide(&format!("\\\\.\\PhysicalDrive{index}"));
+            // 访问权限 0 即可查询属性；共享读写避免独占冲突
+            let handle = unsafe {
+                CreateFileW(path.as_ptr(), 0, 3, std::ptr::null(), 3, 0, 0)
+            };
+            if handle == INVALID_HANDLE {
+                continue;
+            }
+            if let Some(descriptor) = disk_descriptor(handle) {
+                let product = read_text(&descriptor, read_u32(&descriptor, 16));
+                let vendor = read_text(&descriptor, read_u32(&descriptor, 12));
+                let name = if !product.is_empty() {
+                    if vendor.is_empty() {
+                        product
+                    } else {
+                        format!("{vendor} {product}")
+                    }
+                } else if !vendor.is_empty() {
+                    vendor
+                } else {
+                    format!("PhysicalDrive{index}")
+                };
+                disks.push(DiskHealth {
+                    name,
+                    size: disk_length(handle),
+                    bus_type: bus_name(read_u32(&descriptor, 28)),
+                    media_type: String::new(),
+                    health: disk_health(handle),
+                    firmware: read_text(&descriptor, read_u32(&descriptor, 20)),
+                    serial: read_text(&descriptor, read_u32(&descriptor, 24)),
+                    temperature: None,
+                    wear: None,
+                    power_on_hours: None,
+                });
+            }
+            unsafe {
+                CloseHandle(handle);
+            }
+        }
+        disks
+    }
 }
 
 #[cfg(target_os = "windows")]

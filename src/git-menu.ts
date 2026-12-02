@@ -1,8 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { showContextMenu, type MenuEntry } from "./context-menu";
 import { ask, closeModal, message } from "./dialogs";
+import { createDiffPreview } from "./diff-tab";
 import type { FileTree, TreeEntry } from "./file-tree";
-import { compareWithHead, restoreFile, showFileHistory, stageFile } from "./git-diff-actions";
+import {
+  compareWithHead,
+  readRevision,
+  readWorking,
+  restoreFile,
+  showFileHistory,
+  stageFile,
+} from "./git-diff-actions";
 import { refreshGitStatus, statusColor } from "./git-status";
 import { parentDir } from "./paths";
 import { addPinned, isPinned, removePinned } from "./session-state";
@@ -273,15 +281,16 @@ function unquoteGitPath(quoted: string): string {
 }
 
 /** 从 porcelain 行解析真实路径：去掉状态码，处理引号转义与重命名 */
-function parseStatusPath(line: string): string {
-  // 格式固定为 "XY 路径"，第 3 个字符是分隔空格
-  let rest = line.slice(3);
-  // 重命名/复制写成 "旧 -> 新"，提交只需要新路径
+function parseStatusPaths(line: string): { left: string; right: string } {
+  const rest = line.slice(3);
+  const clean = (part: string) =>
+    part.startsWith('"') && part.endsWith('"') ? unquoteGitPath(part.slice(1, -1)) : part;
   const arrow = rest.indexOf(" -> ");
-  if (arrow >= 0) rest = rest.slice(arrow + 4);
-  return rest.startsWith('"') && rest.endsWith('"')
-    ? unquoteGitPath(rest.slice(1, -1))
-    : rest;
+  if (arrow < 0) {
+    const path = clean(rest);
+    return { left: path, right: path };
+  }
+  return { left: clean(rest.slice(0, arrow)), right: clean(rest.slice(arrow + 4)) };
 }
 
 interface ChangePicker {
@@ -291,21 +300,145 @@ interface ChangePicker {
   /** 输入框里的提交信息（已去首尾空白） */
   message(): string;
   focusMessage(): void;
+  /** 提交结束或取消时复原卡片位置/尺寸，避免影响后续弹窗 */
+  cleanup(): void;
 }
 
-/** 把 git status --porcelain 的行渲染成带复选框的清单：状态码着色 + 文件路径 */
-function buildChangePicker(changes: string[]): ChangePicker {
+interface PairResult {
+  head: string | null;
+  working: string | null;
+}
+
+interface PickerEntry {
+  left: string;
+  right: string;
+  row: HTMLDivElement;
+  box: HTMLInputElement;
+}
+
+function hint(text: string): HTMLDivElement {
+  const node = document.createElement("div");
+  node.className = "diff-empty";
+  node.textContent = text;
+  return node;
+}
+
+/**
+ * 把 git status --porcelain 的行渲染成带复选框的清单：
+ * 左侧勾选决定是否提交，单击行在右侧预览与 HEAD 的差异（与 IDEA 一致）
+ */
+function buildChangePicker(changes: string[], workRoot: string): ChangePicker {
   const wrap = document.createElement("div");
-  wrap.style.minWidth = "420px";
+  wrap.className = "commit-picker";
+
+  // 标题栏：拖动移动弹窗、双击最大化；右侧最大化/还原与取消
+  const titlebar = document.createElement("div");
+  titlebar.className = "commit-titlebar";
+  const title = document.createElement("span");
+  title.className = "commit-title";
+  title.textContent = "提交改动";
+  const chrome = document.createElement("div");
+  chrome.className = "commit-titlebar-actions";
+  const maxButton = document.createElement("button");
+  maxButton.type = "button";
+  maxButton.textContent = "⤢";
+  maxButton.title = "最大化（双击标题栏亦可）";
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "×";
+  closeButton.title = "取消提交";
+  chrome.append(maxButton, closeButton);
+  titlebar.append(title, chrome);
+  wrap.append(titlebar);
+
+  // 弹窗卡片按需查找：元素在 ask() 之后才挂进 DOM
+  const cardOf = (): HTMLElement | null => wrap.closest(".modal-card") as HTMLElement | null;
+  let offset = { x: 0, y: 0 };
+  let savedSize: { width: string; height: string } | null = null;
+
+  const applyOffset = (): void => {
+    const card = cardOf();
+    if (!card || card.classList.contains("commit-max")) return;
+    card.style.transform =
+      offset.x === 0 && offset.y === 0 ? "" : `translate(${offset.x}px, ${offset.y}px)`;
+  };
+
+  const setMaximized = (max: boolean): void => {
+    const card = cardOf();
+    if (!card || max === card.classList.contains("commit-max")) return;
+    if (max) {
+      savedSize = { width: card.style.width, height: card.style.height };
+      card.classList.add("commit-max");
+      // 撑满时忽略拖动偏移，否则整张卡片会被平移到屏幕外
+      card.style.transform = "";
+    } else {
+      card.classList.remove("commit-max");
+      if (savedSize) {
+        card.style.width = savedSize.width;
+        card.style.height = savedSize.height;
+        savedSize = null;
+      }
+      applyOffset();
+    }
+    maxButton.textContent = max ? "⤡" : "⤢";
+    maxButton.title = max ? "还原（双击标题栏亦可）" : "最大化（双击标题栏亦可）";
+  };
+
+  const toggleMax = (): void => {
+    const card = cardOf();
+    if (card) setMaximized(!card.classList.contains("commit-max"));
+  };
+
+  maxButton.addEventListener("click", toggleMax);
+  closeButton.addEventListener("click", () => closeModal("cancel"));
+  titlebar.addEventListener("dblclick", (event) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    toggleMax();
+  });
+
+  titlebar.addEventListener("pointerdown", (event) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    const card = cardOf();
+    if (!card || card.classList.contains("commit-max")) return;
+    event.preventDefault();
+    titlebar.setPointerCapture(event.pointerId);
+    // rect 含当前 transform，先还原出未平移时的位置，再做边界约束
+    const rect = card.getBoundingClientRect();
+    const left0 = rect.left - offset.x;
+    const top0 = rect.top - offset.y;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const baseX = offset.x;
+    const baseY = offset.y;
+    // 横向至少留 160px 可见，纵向标题栏不能滑出屏幕
+    const minX = 160 - rect.width - left0;
+    const maxX = window.innerWidth - 160 - left0;
+    const minY = -top0;
+    const maxY = window.innerHeight - 44 - top0;
+    const move = (moveEvent: PointerEvent): void => {
+      offset = {
+        x: Math.min(Math.max(baseX + moveEvent.clientX - startX, minX), maxX),
+        y: Math.min(Math.max(baseY + moveEvent.clientY - startY, minY), maxY),
+      };
+      applyOffset();
+    };
+    const stop = (): void => {
+      titlebar.removeEventListener("pointermove", move);
+      titlebar.removeEventListener("pointerup", stop);
+      titlebar.removeEventListener("pointercancel", stop);
+    };
+    titlebar.addEventListener("pointermove", move);
+    titlebar.addEventListener("pointerup", stop);
+    titlebar.addEventListener("pointercancel", stop);
+  });
 
   const head = document.createElement("div");
-  head.textContent = `本次改动共 ${changes.length} 个文件，勾选要提交的：`;
-  head.style.marginBottom = "6px";
+  head.className = "commit-head";
+  head.textContent = `本次改动共 ${changes.length} 个文件，勾选要提交的；单击文件可预览改动。`;
   wrap.append(head);
 
   const toolbar = document.createElement("div");
-  toolbar.style.cssText =
-    "display:flex;align-items:center;gap:12px;margin-bottom:6px;font-size:12px;";
+  toolbar.className = "commit-toolbar";
   const allLabel = document.createElement("label");
   allLabel.style.cssText = "display:flex;align-items:center;gap:6px;cursor:pointer;";
   const allBox = document.createElement("input");
@@ -318,10 +451,133 @@ function buildChangePicker(changes: string[]): ChangePicker {
   toolbar.append(allLabel, count);
   wrap.append(toolbar);
 
+  const body = document.createElement("div");
+  body.className = "commit-body";
+
   const list = document.createElement("div");
-  list.style.cssText =
-    "max-height:260px;overflow-y:auto;text-align:left;font-family:Consolas,monospace;font-size:12px;line-height:1.6;";
-  wrap.append(list);
+  list.className = "commit-list";
+
+  // 两栏之间可拖动：向左/右调整清单宽度，双击恢复默认
+  const splitter = document.createElement("div");
+  splitter.className = "commit-splitter";
+  splitter.title = "拖动调整两栏宽度（双击恢复）";
+
+  const pane = document.createElement("div");
+  pane.className = "commit-preview";
+  const paneHead = document.createElement("div");
+  paneHead.className = "commit-preview-head";
+  const panePath = document.createElement("span");
+  panePath.className = "commit-preview-path";
+  panePath.textContent = "选择文件查看改动";
+  const paneStats = document.createElement("span");
+  paneStats.className = "commit-preview-stats";
+  paneHead.append(panePath, paneStats);
+  const paneBody = document.createElement("div");
+  paneBody.className = "commit-preview-body";
+  paneBody.append(hint("单击左侧文件，查看与 HEAD 的差异"));
+  pane.append(paneHead, paneBody);
+
+  body.append(list, splitter, pane);
+  wrap.append(body);
+
+  // 拖动分隔条调整清单宽度；上限给预览留出最小可用宽度
+  splitter.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    splitter.classList.add("dragging");
+    const bodyRect = body.getBoundingClientRect();
+    const move = (moveEvent: PointerEvent): void => {
+      const width = Math.min(
+        Math.max(moveEvent.clientX - bodyRect.left, 220),
+        Math.max(220, bodyRect.width - 240),
+      );
+      list.style.flex = `0 0 ${Math.round(width)}px`;
+    };
+    const stop = (): void => {
+      splitter.classList.remove("dragging");
+      splitter.removeEventListener("pointermove", move);
+      splitter.removeEventListener("pointerup", stop);
+      splitter.removeEventListener("pointercancel", stop);
+    };
+    splitter.addEventListener("pointermove", move);
+    splitter.addEventListener("pointerup", stop);
+    splitter.addEventListener("pointercancel", stop);
+  });
+  splitter.addEventListener("dblclick", () => {
+    list.style.flex = "";
+  });
+
+  const entries: PickerEntry[] = [];
+  const joinRoot = (rel: string): string =>
+    `${workRoot.replace(/\/+$/, "")}/${rel.replace(/^\/+/, "")}`;
+  const cache = new Map<string, PairResult | { error: string }>();
+  let request = 0;
+  let active: PickerEntry | null = null;
+
+  const showPair = (pair: PairResult): void => {
+    const view = createDiffPreview(pair.head ?? "", pair.working ?? "");
+    paneStats.replaceChildren();
+    if (view.changes > 0) {
+      const add = document.createElement("span");
+      add.className = "diff-stat-add";
+      add.textContent = `+${view.added}`;
+      const del = document.createElement("span");
+      del.className = "diff-stat-del";
+      del.textContent = `−${view.deleted}`;
+      const total = document.createElement("span");
+      total.className = "diff-stat-count";
+      total.textContent = `${view.changes} 处改动`;
+      paneStats.append(add, del, total);
+    }
+    if (active) {
+      const suffix =
+        pair.head === null ? "（新文件）" : pair.working === null ? "（已删除）" : "";
+      panePath.textContent = active.right + suffix;
+      panePath.title = active.right;
+    }
+    paneBody.replaceChildren(view.element);
+  };
+
+  const select = async (entry: PickerEntry): Promise<void> => {
+    active?.row.classList.remove("active");
+    active = entry;
+    entry.row.classList.add("active");
+    panePath.textContent = entry.right;
+    panePath.title = entry.right;
+    paneStats.replaceChildren();
+
+    const key = `${entry.left}\u0000${entry.right}`;
+    const cached = cache.get(key);
+    if (cached) {
+      if ("error" in cached) paneBody.replaceChildren(hint(cached.error));
+      else showPair(cached);
+      return;
+    }
+    if (binaryKindOf(entry.right) !== null) {
+      const text = "二进制文件，无法预览差异";
+      cache.set(key, { error: text });
+      paneBody.replaceChildren(hint(text));
+      return;
+    }
+
+    // 连续点击不同文件时只采用最后一次结果，避免旧请求覆盖新预览
+    const id = (request += 1);
+    paneBody.replaceChildren(hint("读取中…"));
+    try {
+      const [headText, workingText] = await Promise.all([
+        readRevision(joinRoot(entry.left), "HEAD"),
+        readWorking(joinRoot(entry.right)),
+      ]);
+      const pair: PairResult = { head: headText, working: workingText };
+      cache.set(key, pair);
+      if (id !== request) return;
+      showPair(pair);
+    } catch (error) {
+      const text = error instanceof Error ? error.message : String(error);
+      cache.set(key, { error: text });
+      if (id === request) paneBody.replaceChildren(hint(text));
+    }
+  };
 
   // 提交信息直接放在清单里，省掉再弹一次输入框
   const msgLabel = document.createElement("label");
@@ -337,22 +593,22 @@ function buildChangePicker(changes: string[]): ChangePicker {
   msgLabel.append(msgTitle, msgInput);
   wrap.append(msgLabel);
 
-  const boxes: HTMLInputElement[] = [];
   const syncCount = () => {
-    const picked = boxes.filter((box) => box.checked).length;
-    count.textContent = `已选 ${picked} / ${boxes.length}`;
-    allBox.checked = picked === boxes.length;
-    allBox.indeterminate = picked > 0 && picked < boxes.length;
+    const picked = entries.filter((entry) => entry.box.checked).length;
+    count.textContent = `已选 ${picked} / ${entries.length}`;
+    allBox.checked = picked === entries.length;
+    allBox.indeterminate = picked > 0 && picked < entries.length;
   };
 
   for (const line of changes) {
-    const row = document.createElement("label");
-    row.style.cssText = "display:flex;align-items:center;gap:6px;padding:1px 0;cursor:pointer;";
+    const paths = parseStatusPaths(line);
+    const row = document.createElement("div");
+    row.className = "commit-row";
 
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = true;
-    box.dataset.path = parseStatusPath(line);
+    box.dataset.path = paths.right;
     box.addEventListener("change", syncCount);
 
     const badge = document.createElement("span");
@@ -360,19 +616,27 @@ function buildChangePicker(changes: string[]): ChangePicker {
     badge.style.cssText = `color:${statusColor(line.slice(0, 2))};font-weight:600;white-space:pre;`;
 
     const name = document.createElement("span");
+    name.className = "commit-name";
     name.textContent = line.slice(2);
-    name.style.whiteSpace = "pre-wrap";
 
     row.append(box, badge, name);
+    const entry: PickerEntry = { left: paths.left, right: paths.right, row, box };
+    // 勾选与预览互不影响：点复选框本身不切换预览
+    row.addEventListener("click", (event) => {
+      if ((event.target as HTMLElement).tagName === "INPUT") return;
+      void select(entry);
+    });
+
     list.append(row);
-    boxes.push(box);
+    entries.push(entry);
   }
 
   allBox.addEventListener("change", () => {
-    for (const box of boxes) box.checked = allBox.checked;
+    for (const entry of entries) entry.box.checked = allBox.checked;
     syncCount();
   });
   syncCount();
+  if (entries[0]) void select(entries[0]);
 
   // 回车等价于点「继续提交」；输入法组字中的回车不当作确认
   msgInput.addEventListener("keydown", (event) => {
@@ -385,12 +649,23 @@ function buildChangePicker(changes: string[]): ChangePicker {
   return {
     element: wrap,
     selected: () =>
-      boxes
-        .filter((box) => box.checked)
-        .map((box) => box.dataset.path ?? "")
+      entries
+        .filter((entry) => entry.box.checked)
+        .map((entry) => entry.right)
         .filter((path) => path.length > 0),
     message: () => msgInput.value.trim(),
     focusMessage: () => msgInput.focus(),
+    cleanup: () => {
+      const card = cardOf();
+      if (card) {
+        card.classList.remove("commit-max");
+        card.style.transform = "";
+        card.style.width = "";
+        card.style.height = "";
+      }
+      offset = { x: 0, y: 0 };
+      savedSize = null;
+    },
   };
 }
 
@@ -412,37 +687,41 @@ async function commitAllChanges(dir: string): Promise<void> {
     await message("没有可提交的改动（工作区是干净的）。");
     return;
   }
-  const picker = buildChangePicker(changes);
-  // 清单与提交信息在同一个弹窗里；勾选或信息为空时提示后重新打开，保留已填状态
-  let picked: string[] = [];
-  let text = "";
-  for (;;) {
-    const answer = ask(picker.element, [
-      { label: "继续提交", value: "ok", primary: true },
-      { label: "取消", value: "cancel" },
+  const picker = buildChangePicker(changes, workRoot);
+  try {
+    // 清单与提交信息在同一个弹窗里；勾选或信息为空时提示后重新打开，保留已填状态
+    let picked: string[] = [];
+    let text = "";
+    for (;;) {
+      const answer = ask(picker.element, [
+        { label: "继续提交", value: "ok", primary: true },
+        { label: "取消", value: "cancel" },
+      ]);
+      picker.focusMessage();
+      if ((await answer) !== "ok") return;
+      // 弹窗只是隐藏、DOM 还在，关闭后照常读取勾选与输入结果
+      picked = picker.selected();
+      text = picker.message();
+      if (picked.length === 0) {
+        await message("请至少勾选一个文件。");
+        continue;
+      }
+      if (!text) {
+        await message("请填写提交信息。");
+        continue;
+      }
+      break;
+    }
+    // 先清空暂存区，再只暂存勾选的文件，避免把未勾选的改动一起提交出去
+    const args = picked.map((path) => shell.quoteArg(path)).join(" ");
+    await shell.run(workRoot, [
+      "git reset --quiet",
+      `git add -- ${args}`,
+      `git commit -m ${shell.quoteArg(text)}`,
     ]);
-    picker.focusMessage();
-    if ((await answer) !== "ok") return;
-    // 弹窗只是隐藏、DOM 还在，关闭后照常读取勾选与输入结果
-    picked = picker.selected();
-    text = picker.message();
-    if (picked.length === 0) {
-      await message("请至少勾选一个文件。");
-      continue;
-    }
-    if (!text) {
-      await message("请填写提交信息。");
-      continue;
-    }
-    break;
+    // 命令是打进终端的，拿不到完成回调：稍等一拍再刷新文件树颜色
+    window.setTimeout(() => refreshGitStatus(), 1500);
+  } finally {
+    picker.cleanup();
   }
-  // 先清空暂存区，再只暂存勾选的文件，避免把未勾选的改动一起提交出去
-  const args = picked.map((path) => shell.quoteArg(path)).join(" ");
-  await shell.run(workRoot, [
-    "git reset --quiet",
-    `git add -- ${args}`,
-    `git commit -m ${shell.quoteArg(text)}`,
-  ]);
-  // 命令是打进终端的，拿不到完成回调：稍等一拍再刷新文件树颜色
-  window.setTimeout(() => refreshGitStatus(), 1500);
 }

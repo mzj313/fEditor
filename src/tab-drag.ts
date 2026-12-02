@@ -106,6 +106,18 @@ export function bindTabDrag(item: HTMLDivElement, tab: Tab): void {
 }
 
 export function bindTabDragGlobal(): void {
+  // 页签单行显示后，普通滚轮也用来横向滚动；触控板的横向手势保持原生
+  tabbar.addEventListener(
+    "wheel",
+    (event) => {
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (tabbar.scrollWidth <= tabbar.clientWidth) return;
+      event.preventDefault();
+      tabbar.scrollLeft += event.deltaY;
+    },
+    { passive: false },
+  );
+
   window.addEventListener("pointermove", (event) => {
     if (!tabDrag) return;
     if (!tabDrag.active) {

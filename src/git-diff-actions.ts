@@ -26,7 +26,7 @@ interface GitCommit {
 }
 
 /** 某个版本里的文件内容：该版本没有这个路径时返回 null */
-async function readRevision(path: string, rev: string): Promise<string | null> {
+export async function readRevision(path: string, rev: string): Promise<string | null> {
   const blob = await invoke<GitBlob>("git_show", { path, rev });
   if (!blob.exists) return null;
   if (blob.binary) throw new Error("该版本是二进制文件，无法对比");
@@ -37,7 +37,7 @@ async function readRevision(path: string, rev: string): Promise<string | null> {
  * 工作区内容：文件已在标签里打开时用编辑器缓冲（含未保存修改），
  * 与 IDEA 的「当前版本」行为一致；否则读磁盘。文件已删除时返回 null。
  */
-async function readWorking(path: string): Promise<string | null> {
+export async function readWorking(path: string): Promise<string | null> {
   const target = normalizePath(path);
   const tab = app.store.tabs.find(
     (item) => item.path && !item.diff && normalizePath(item.path) === target,

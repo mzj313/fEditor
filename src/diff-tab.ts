@@ -171,7 +171,7 @@ export function renderDiffTab(tab: Tab): void {
   const grid = el("div", "diff-grid");
   for (const block of buildBlocks(visible)) {
     if (block.kind === "rows") {
-      appendRows(grid, visible, block.start, block.end);
+      appendRows(grid, visible, block.start, block.end, changeNodes);
     } else {
       appendFold(grid, visible, block.start, block.end);
     }
@@ -181,6 +181,44 @@ export function renderDiffTab(tab: Tab): void {
     diffHost.append(el("div", "diff-empty", `内容过大，仅显示前 ${limit} 行`));
   }
   diffHost.scrollTop = 0;
+}
+
+export interface DiffPreviewView {
+  element: HTMLElement;
+  added: number;
+  deleted: number;
+  changes: number;
+}
+
+/** 弹窗内嵌的只读 diff：与对比标签共用行渲染，但不参与上一处/下一处导航 */
+export function createDiffPreview(leftText: string, rightText: string): DiffPreviewView {
+  const rows = buildDiffRows(leftText, rightText);
+  const stats = countStats(rows);
+  const wrap = el("div", "diff-preview");
+  if (!rows.length) {
+    wrap.append(el("div", "diff-empty", "两侧均为空"));
+    return { element: wrap, ...stats };
+  }
+  if (stats.changes === 0) {
+    wrap.append(el("div", "diff-empty", "两侧内容一致"));
+    return { element: wrap, ...stats };
+  }
+
+  const limit = Math.min(rows.length, MAX_RENDER_ROWS);
+  const visible = rows.slice(0, limit);
+  const grid = el("div", "diff-grid");
+  for (const block of buildBlocks(visible)) {
+    if (block.kind === "rows") {
+      appendRows(grid, visible, block.start, block.end, []);
+    } else {
+      appendFold(grid, visible, block.start, block.end);
+    }
+  }
+  wrap.append(grid);
+  if (rows.length > limit) {
+    wrap.append(el("div", "diff-empty", `内容过大，仅显示前 ${limit} 行`));
+  }
+  return { element: wrap, ...stats };
 }
 
 type Block =
@@ -210,10 +248,16 @@ function buildBlocks(rows: DiffRow[]): Block[] {
   return blocks;
 }
 
-function appendRows(grid: HTMLElement, rows: DiffRow[], start: number, end: number): void {
+function appendRows(
+  grid: HTMLElement,
+  rows: DiffRow[],
+  start: number,
+  end: number,
+  collect: HTMLElement[],
+): void {
   for (let index = start; index < end; index += 1) {
     const node = rowNode(rows[index]);
-    if (rows[index].kind !== "equal") changeNodes.push(node);
+    if (rows[index].kind !== "equal") collect.push(node);
     grid.append(node);
   }
 }

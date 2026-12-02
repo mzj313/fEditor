@@ -3,7 +3,10 @@
 //! 偏好存 localStorage，与主题、编辑器字号同一套机制。
 
 const STORAGE_KEY = "fEditor.uiFontSize";
-export const DEFAULT_UI_FONT_SIZE = 13;
+/** 旧版本默认值；升级后把“从未调整过”的 13px 一次性迁移到新默认 */
+const LEGACY_DEFAULT_UI_FONT_SIZE = 13;
+const MIGRATED_KEY = "fEditor.uiFontSize.migrated";
+export const DEFAULT_UI_FONT_SIZE = 14;
 const MIN_UI_FONT_SIZE = 10;
 const MAX_UI_FONT_SIZE = 16;
 
@@ -11,7 +14,16 @@ let size = readStoredSize();
 const listeners = new Set<() => void>();
 
 function readStoredSize(): number {
-  const raw = Number.parseFloat(localStorage.getItem(STORAGE_KEY) ?? "");
+  let raw = Number.parseFloat(localStorage.getItem(STORAGE_KEY) ?? "");
+  // 只迁移一次：老版本里存下的 13 无法区分“默认值”与“用户手选”，
+  // 按默认值处理并清掉，之后用户再选 13 就原样保留
+  if (localStorage.getItem(MIGRATED_KEY) !== "1") {
+    if (raw === LEGACY_DEFAULT_UI_FONT_SIZE) {
+      localStorage.removeItem(STORAGE_KEY);
+      raw = Number.NaN;
+    }
+    localStorage.setItem(MIGRATED_KEY, "1");
+  }
   if (!Number.isFinite(raw)) return DEFAULT_UI_FONT_SIZE;
   return Math.min(MAX_UI_FONT_SIZE, Math.max(MIN_UI_FONT_SIZE, raw));
 }
