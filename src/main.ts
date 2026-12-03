@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { redo, undo } from "@codemirror/commands";
-import { EditorController } from "./editor";
+import { EditorController } from "./editor/editor";
 import {
   TabStore,
   basename,
@@ -13,12 +13,12 @@ import {
   isSvg,
   nextUntitledTitle,
   noteUntitledTitle,
-} from "./tabs";
-import { flushSession, loadSession, scheduleSessionSave } from "./session";
-import { FileTree } from "./file-tree";
-import { TerminalPanel } from "./terminal";
-import { showContextMenu } from "./context-menu";
-import { ask, message } from "./dialogs";
+} from "./tabs/tabs";
+import { flushSession, loadSession, scheduleSessionSave } from "./app/session";
+import { FileTree } from "./files/file-tree";
+import { TerminalPanel } from "./ui/terminal";
+import { showContextMenu } from "./ui/context-menu";
+import { ask, message } from "./ui/dialogs";
 import {
   applySidebarWidth,
   applyTerminalHeight,
@@ -27,29 +27,29 @@ import {
   bindPreviewResizer,
   bindSidebarResizer,
   bindTerminalResizer,
-} from "./layout";
-import { initFontSize } from "./font-size";
-import { initUiFont } from "./ui-font";
-import { initEditorAppearance } from "./settings";
-import { finishStartupTiming, markStartup } from "./startup-timing";
-import { applyUiScale, bindUiZoom } from "./ui-zoom";
-import { initStatusBar, updateStatus, showTransientStatus } from "./statusbar";
-import { initToc, syncTocVisibility } from "./toc";
-import { bindTabDrag, bindTabDragGlobal, initTabDrag } from "./tab-drag";
-import { initGitMenu, showTreeMenu } from "./git-menu";
+} from "./app/layout";
+import { initFontSize } from "./ui/font-size";
+import { initUiFont } from "./ui/ui-font";
+import { initEditorAppearance } from "./app/settings";
+import { finishStartupTiming, markStartup } from "./app/startup-timing";
+import { applyUiScale, bindUiZoom } from "./ui/ui-zoom";
+import { initStatusBar, updateStatus, showTransientStatus } from "./ui/statusbar";
+import { initToc, syncTocVisibility } from "./preview/toc";
+import { bindTabDrag, bindTabDragGlobal, initTabDrag } from "./tabs/tab-drag";
+import { initGitMenu, showTreeMenu } from "./git/git-menu";
 import {
   initSessionState,
   buildSession,
   setRecent,
   setPinned,
   setQuickAccessCollapsed,
-} from "./session-state";
-import { initPreviewPanel, refreshBinaryView } from "./preview-panel";
-import { initLargeFile } from "./large-file";
-import { warmMarkdownRenderer } from "./preview";
-import { initPreviewTranslate } from "./translate-tooltip";
-import { initAppContext, app } from "./app-context";
-import { bindMaximizeControls } from "./maximize";
+} from "./app/session-state";
+import { initPreviewPanel, refreshBinaryView } from "./preview/preview-panel";
+import { initLargeFile } from "./files/large-file";
+import { warmMarkdownRenderer } from "./preview/preview";
+import { initPreviewTranslate } from "./editor/translate-tooltip";
+import { initAppContext, app } from "./app/app-context";
+import { bindMaximizeControls } from "./ui/maximize";
 import {
   initSidebar,
   syncSidebar,
@@ -57,11 +57,13 @@ import {
   changeRoot,
   goUpOneLevel,
   toggleTree,
-} from "./sidebar";
-import { initTabSave, saveTab } from "./tab-save";
-import { scheduleAutoSave } from "./auto-save";
-import { initTabLifecycle, activate, closeTab } from "./tab-lifecycle";
-import { initDiffTab } from "./diff-tab";
+  expandSidebar,
+  showLineSearchResults,
+} from "./ui/sidebar";
+import { initTabSave, saveTab } from "./tabs/tab-save";
+import { scheduleAutoSave } from "./tabs/auto-save";
+import { initTabLifecycle, activate, closeTab } from "./tabs/tab-lifecycle";
+import { initDiffTab } from "./git/diff-tab";
 import {
   initFileOpen,
   newTab,
@@ -72,10 +74,10 @@ import {
   handleDropped,
   handlePrintDone,
   recordClosedTab,
-} from "./file-open";
-import { initMenuActions, handleMenuAction, bindShortcuts } from "./menu-actions";
-import { applyEncoding, applyEol, toggleBom } from "./tab-encoding";
-import { initTreeFiles } from "./tree-files";
+} from "./files/file-open";
+import { initMenuActions, handleMenuAction, bindShortcuts } from "./ui/menu-actions";
+import { applyEncoding, applyEol, toggleBom } from "./tabs/tab-encoding";
+import { initTreeFiles } from "./files/tree-files";
 import "./styles.css";
 
 interface PrintResultPayload {
@@ -140,7 +142,17 @@ const tree = new FileTree(document.getElementById("file-tree") as HTMLDivElement
 });
 
 // 全局共享对象注入：各业务模块通过 app 上下文只读访问
-initAppContext({ appWindow, store, editor, tree, terminal, theme, wrapEnabled });
+initAppContext({
+  appWindow,
+  store,
+  editor,
+  tree,
+  terminal,
+  theme,
+  wrapEnabled,
+  expandSidebar,
+  showLineSearchResults,
+});
 
 // 会话 / 标签拖拽 / Git 菜单 / 预览面板模块依赖以上对象，注入后即可直接使用
 initSessionState({ store, editor, tree });
@@ -607,7 +619,7 @@ function revealWindow(): void {
 
 // 打印窗口复用同一份前端：按窗口标签分流，主窗口才启动完整界面
 if (appWindow.label === "print") {
-  void import("./print-mode");
+  void import("./preview/print-mode");
 } else {
   void boot().catch((error) => {
     console.error("启动失败", error);

@@ -3,9 +3,9 @@
 //! 插件只拿到 host 容器与受控的 ctx，碰不到编辑器和标签等核心对象。
 
 import { invoke } from "@tauri-apps/api/core";
-import { setPluginHeight } from "../layout";
-import { exitEditorMaximize, exitPluginMaximize, exitTerminalMaximize } from "../maximize";
-import { showTransientStatus } from "../statusbar";
+import { setPluginHeight } from "../app/layout";
+import { exitEditorMaximize, exitPluginMaximize, exitTerminalMaximize } from "../ui/maximize";
+import { showTransientStatus } from "../ui/statusbar";
 import { findPluginByMenuId } from "./registry";
 import type { PluginContext, PluginFilePayload, ToolPlugin } from "./types";
 

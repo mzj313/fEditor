@@ -4,7 +4,7 @@
 //! 编辑，改完自动重算。结果用四列网格渲染：左文本 | 左行号 ‖ 右行号 | 右文本。
 
 import type { PluginContext, ToolPlugin } from "../types";
-import { buildDiffRows, MAX_RENDER_ROWS, type DiffKind } from "../../diff-engine";
+import { buildDiffRows, MAX_RENDER_ROWS, type DiffKind } from "../../git/diff-engine";
 import "./diff.css";
 
 /** 输入停止多久后自动对比，太短会在打字中间就跳走 */

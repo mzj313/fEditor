@@ -1,5 +1,4 @@
 mod archive_service;
-mod audio_player;
 mod clipboard;
 mod desktop_lyrics;
 mod dict;
@@ -341,14 +340,6 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 true,
                 Some("CmdOrCtrl+Shift+I"),
             )?,
-            &PredefinedMenuItem::separator(app)?,
-            &MenuItem::with_id(
-                app,
-                "tools.media-player",
-                "音视频同步播放器…",
-                true,
-                None::<&str>,
-            )?,
         ],
     )?;
 
@@ -545,7 +536,6 @@ pub fn run() {
             fs_service::find_lyrics,
             desktop_lyrics::toggle_desktop_lyrics,
             desktop_lyrics::set_desktop_lyrics_size,
-            audio_player::open_audio_player,
             fs_service::pick_open_files,
             fs_service::pick_save_path,
             fs_service::pick_open_folder,
