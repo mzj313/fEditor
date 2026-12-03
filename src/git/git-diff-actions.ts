@@ -8,7 +8,7 @@ import { openGitDiff } from "./diff-tab";
 import { activeText } from "../app/session-state";
 import { showTransientStatus } from "../ui/statusbar";
 import { reloadTab } from "../tabs/tab-save";
-import { basename, normalizePath } from "../tabs/tabs";
+import { basename, normalizePath } from "../core/format";
 
 interface GitBlob {
   exists: boolean;

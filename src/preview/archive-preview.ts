@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import { formatBytes } from "../tabs/tabs";
+import { app } from "../app/app-context";
+import { formatBytes } from "../core/format";
 
 /** 与 Rust archive_service 的序列化结构一一对应 */
 interface ArchiveEntry {
@@ -243,9 +244,8 @@ export async function renderArchivePreview(
       const extracted = await invoke<string>("archive_extract", { path, index: node.index });
       if (!isCurrent()) return;
       hint.textContent = HINT;
-      // 动态引入避开 binary-preview ←→ file-open 的静态循环依赖
-      const { openPath } = await import("../files/file-open");
-      await openPath(extracted);
+      // 打开文件由上下文注入，避免 binary-preview ↔ file-open 的循环依赖
+      await app.openFile(extracted);
     } catch (error) {
       if (!isCurrent()) return;
       hint.classList.add("error");

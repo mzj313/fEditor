@@ -14,7 +14,9 @@ import { isMindText, parseFreemind, parseOpml } from "./mindmap";
 import { disposeMindmap, renderMindmap } from "./mindmap-view";
 import { activeText } from "../app/session-state";
 import { showTransientStatus, updateStatus } from "../ui/statusbar";
-import { codePreviewLanguage, isHtml, isMarkdown, isSvg, isCsv, type Tab, type TabStore } from "../tabs/tabs";
+import { codePreviewLanguage, isCsv, isHtml, isMarkdown, isSvg } from "../core/file-kind";
+import type { Tab } from "../core/tab-model";
+import { type TabStore } from "../tabs/tabs";
 import { buildToc, syncTocVisibility } from "./toc";
 import { renderWhiteboard } from "./whiteboard";
 

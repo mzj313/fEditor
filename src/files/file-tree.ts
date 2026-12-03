@@ -6,7 +6,7 @@ import {
   GIT_STATUS_CHANGED,
   loadGitStatus,
 } from "../git/git-status";
-import { normalizePath } from "../tabs/tabs";
+import { normalizePath } from "../core/format";
 import type { TreeEntry } from "../core/tree-types";
 
 // 类型定义已迁到 tree-types，这里重新导出保持既有引用路径可用

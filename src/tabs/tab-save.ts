@@ -7,8 +7,9 @@ import { activeText, buildSession } from "../app/session-state";
 import { updateStatus } from "../ui/statusbar";
 import { ask, message } from "../ui/dialogs";
 import { checkToml, checkYaml } from "../editor/config-lang";
-import { refreshGitStatus } from "../git/git-status";
-import { basename, isToml, isYaml, type Tab } from "./tabs";
+import { basename } from "../core/format";
+import { isToml, isYaml } from "../core/file-kind";
+import type { Tab } from "../core/tab-model";
 
 interface SaveResult {
   mtime: number;
@@ -89,7 +90,7 @@ export async function saveTab(tab: Tab, force = false, quiet = false): Promise<b
     updateStatus();
     scheduleSessionSave(buildSession);
     // 保存后文件可能从干净变成已修改，文件树颜色要跟上
-    refreshGitStatus();
+    app.refreshGitStatus();
     return true;
   } catch (error) {
     const raw = String(error);

@@ -1,2 +1,18 @@
-# 统一行尾处理：索引中统一存 LF，检出时按平台转换
-* text=auto
+# 仓库内统一 LF，检出时不再按 autocrlf 转 CRLF：
+# 消除每次提交的 LF/CRLF 警告与幽灵 M（内容没变但 stat 脏）问题
+* text=auto eol=lf
+
+# Windows 脚本保持 CRLF，否则老 cmd 会解析异常
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制标记，防止被行尾转换破坏
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.icns binary
+*.woff binary
+*.woff2 binary

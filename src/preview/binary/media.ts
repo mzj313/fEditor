@@ -1,6 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
-import { basename } from "../../tabs/tabs";
+import { basename } from "../../core/format";
 import { decodeBase64, samePath } from "./shared";
 import { buildSyncPdfPanel, disposeSyncPdf, disposeSyncPdfForPath } from "./sync-pdf";
 

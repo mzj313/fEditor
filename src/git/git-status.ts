@@ -3,7 +3,7 @@
 //! 提交弹窗里的状态码配色也从这里取，保证两处一致。
 
 import { invoke } from "@tauri-apps/api/core";
-import { normalizePath } from "../tabs/tabs";
+import { normalizePath } from "../core/format";
 
 interface GitStatusEntry {
   path: string;

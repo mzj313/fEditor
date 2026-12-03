@@ -3,17 +3,9 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { redo, undo } from "@codemirror/commands";
 import { EditorController } from "./editor/editor";
-import {
-  TabStore,
-  basename,
-  binaryKindOf,
-  createTab,
-  isCsv,
-  isMarkdown,
-  isSvg,
-  nextUntitledTitle,
-  noteUntitledTitle,
-} from "./tabs/tabs";
+import { createTab, nextUntitledTitle, noteUntitledTitle, TabStore } from "./tabs/tabs";
+import { basename } from "./core/format";
+import { binaryKindOf, isCsv, isMarkdown, isSvg } from "./core/file-kind";
 import { flushSession, loadSession, scheduleSessionSave } from "./app/session";
 import { FileTree } from "./files/file-tree";
 import { TerminalPanel } from "./ui/terminal";
@@ -63,7 +55,8 @@ import {
 import { initTabSave, saveTab } from "./tabs/tab-save";
 import { scheduleAutoSave } from "./tabs/auto-save";
 import { initTabLifecycle, activate, closeTab } from "./tabs/tab-lifecycle";
-import { initDiffTab } from "./git/diff-tab";
+import { initDiffTab, hideDiff, renderDiffTab } from "./git/diff-tab";
+import { refreshGitStatus } from "./git/git-status";
 import {
   initFileOpen,
   newTab,
@@ -152,6 +145,10 @@ initAppContext({
   wrapEnabled,
   expandSidebar,
   showLineSearchResults,
+  openFile: openPath,
+  refreshGitStatus,
+  hideDiff,
+  renderDiffTab,
 });
 
 // 会话 / 标签拖拽 / Git 菜单 / 预览面板模块依赖以上对象，注入后即可直接使用

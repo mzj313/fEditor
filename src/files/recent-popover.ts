@@ -1,4 +1,4 @@
-import { basename } from "../tabs/tabs";
+import { basename } from "../core/format";
 import { clearRecent, getRecent, removeRecent } from "../app/session-state";
 import { openRecentEntry } from "./file-open";
 import { showTransientStatus } from "../ui/statusbar";

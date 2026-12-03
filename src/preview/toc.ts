@@ -1,4 +1,5 @@
-import { isMarkdown, type TabStore } from "../tabs/tabs";
+import { isMarkdown } from "../core/file-kind";
+import { type TabStore } from "../tabs/tabs";
 
 const previewWrap = document.getElementById("preview-wrap") as HTMLDivElement;
 const previewHost = document.getElementById("preview-host") as HTMLDivElement;

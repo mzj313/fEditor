@@ -1,7 +1,9 @@
 import type { EditorController } from "../editor/editor";
 import type { FileTree } from "../files/file-tree";
 import { scheduleSessionSave, type SessionData } from "./session";
-import { normalizePath, type Tab, type TabStore } from "../tabs/tabs";
+import { normalizePath } from "../core/format";
+import type { Tab } from "../core/tab-model";
+import { type TabStore } from "../tabs/tabs";
 
 const recentLimit = 10;
 let recent: string[] = [];

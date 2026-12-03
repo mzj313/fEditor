@@ -1,5 +1,5 @@
 import { app } from "../app/app-context";
-import type { Tab } from "../tabs/tabs";
+import type { Tab } from "../core/tab-model";
 
 /**
  * 画板：以 SVG 文本为唯一数据源的手绘涂鸦面板。

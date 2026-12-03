@@ -7,7 +7,8 @@ import { promptText } from "../ui/dialogs";
 import { WHOLE_FILE_SEARCH_EVENT } from "../editor/find-dialog";
 import type { LineSearchHit } from "../core/line-search-types";
 import { showTransientStatus, updateStatus } from "../ui/statusbar";
-import { formatBytes, type Tab } from "../tabs/tabs";
+import { formatBytes } from "../core/format";
+import type { Tab } from "../core/tab-model";
 
 interface ChunkPayload {
   content: string;

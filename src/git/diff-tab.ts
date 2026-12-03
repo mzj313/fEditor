@@ -5,7 +5,8 @@
 import { app } from "../app/app-context";
 import { buildDiffRows, MAX_RENDER_ROWS, type DiffKind, type DiffRow } from "./diff-engine";
 import { showTransientStatus } from "../ui/statusbar";
-import { createTab, type GitDiff, type Tab } from "../tabs/tabs";
+import type { GitDiff, Tab } from "../core/tab-model";
+import { createTab } from "../tabs/tabs";
 
 const editorHost = document.getElementById("editor-host") as HTMLDivElement;
 const diffWrap = document.getElementById("diff-wrap") as HTMLDivElement;

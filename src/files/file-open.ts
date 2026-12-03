@@ -15,16 +15,11 @@ import {
   type FilePayload,
   type ReadTextResult,
 } from "../tabs/tab-lifecycle";
-import {
-  basename,
-  binaryKindOf,
-  createTab,
-  isSvg,
-  nextUntitledTitle,
-  normalizePath,
-  type BinaryKind,
-  type Tab,
-} from "../tabs/tabs";
+import { basename, normalizePath } from "../core/format";
+import { binaryKindOf, isSvg } from "../core/file-kind";
+import type { BinaryKind } from "../core/file-kind";
+import type { Tab } from "../core/tab-model";
+import { createTab, nextUntitledTitle } from "../tabs/tabs";
 import { isWhiteboardText, WHITEBOARD_SKELETON } from "../preview/whiteboard";
 import { saveTab } from "../tabs/tab-save";
 import { tryInsertDroppedImages } from "../editor/md-image";

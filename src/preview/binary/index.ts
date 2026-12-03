@@ -1,6 +1,6 @@
 import { parseXmind } from "../mindmap";
 import { disposeMindmap, renderMindmap } from "../mindmap-view";
-import type { BinaryKind } from "../../tabs/tabs";
+import type { BinaryKind } from "../../core/file-kind";
 import { renderDocx } from "./docx";
 import { renderImage } from "./image";
 import { disposeMediaPath, prepareMediaToolbar, renderAudio, renderVideo } from "./media";

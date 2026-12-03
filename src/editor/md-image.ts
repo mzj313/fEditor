@@ -5,7 +5,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { EditorView } from "@codemirror/view";
 import { app } from "../app/app-context";
 import { showTransientStatus } from "../ui/statusbar";
-import { basename, isMarkdown } from "../tabs/tabs";
+import { basename } from "../core/format";
+import { isMarkdown } from "../core/file-kind";
 
 /** 剪贴板图片的 MIME 到扩展名映射；未收录的按 png 兜底 */
 const MIME_EXT: Record<string, string> = {

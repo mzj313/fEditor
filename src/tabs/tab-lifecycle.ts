@@ -2,7 +2,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { disposeBinaryTab } from "../preview/binary-preview";
 import { app } from "../app/app-context";
 import { ask } from "../ui/dialogs";
-import { hideDiff, renderDiffTab } from "../git/diff-tab";
 import { hideLargeBar, showLargeChunk } from "../files/large-file";
 import {
   hidePreview,
@@ -19,16 +18,9 @@ import { buildSession } from "../app/session-state";
 import { showTransientStatus, updateStatus } from "../ui/statusbar";
 import { markStartup } from "../app/startup-timing";
 import { syncTocVisibility } from "../preview/toc";
-import {
-  basename,
-  binaryKindOf,
-  formatBytes,
-  isCsv,
-  isMarkdown,
-  isSvg,
-  normalizePath,
-  type Tab,
-} from "./tabs";
+import { basename, formatBytes, normalizePath } from "../core/format";
+import { binaryKindOf, isCsv, isMarkdown, isSvg } from "../core/file-kind";
+import type { Tab } from "../core/tab-model";
 
 export interface FilePayload {
   path: string;
@@ -265,7 +257,7 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
   followTerminalDirectory(tab);
   hidePreview();
   // 对比标签与翻页条都只属于特定标签，其它分支统一收起
-  hideDiff();
+  app.hideDiff();
   hideLargeBar();
   // 预览型标签先切到预览面板占位，避免渲染完成前编辑器原文先闪现
   const willPreview = !tab.binary && tab.preview && isPreviewable(tab.title);
@@ -277,7 +269,7 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
     if (!tab.state) tab.state = editor.createState("", { readOnly: true });
     editor.setState(tab.state);
     displayedId = tab.id;
-    renderDiffTab(tab);
+    app.renderDiffTab(tab);
     syncTocVisibility();
     updateStatus();
     if (followFolder) {

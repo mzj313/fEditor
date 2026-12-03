@@ -11,7 +11,7 @@ import { scheduleSessionSave } from "../app/session";
 import { buildSession } from "../app/session-state";
 import { showTransientStatus } from "../ui/statusbar";
 import { closeTab } from "../tabs/tab-lifecycle";
-import { normalizePath } from "../tabs/tabs";
+import { normalizePath } from "../core/format";
 
 interface TreeFilesDeps {
   renderTabs(): void;

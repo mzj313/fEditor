@@ -2,7 +2,9 @@ import type { Window } from "@tauri-apps/api/window";
 import { showContextMenu } from "./context-menu";
 import type { EditorController } from "../editor/editor";
 import { changeFontSize, getFontSize, onFontSizeChange, resetFontSize } from "./font-size";
-import { formatBytes, languageOf, type TabStore } from "../tabs/tabs";
+import { formatBytes } from "../core/format";
+import { languageOf } from "../core/file-kind";
+import { type TabStore } from "../tabs/tabs";
 
 const stPos = document.getElementById("st-pos") as HTMLSpanElement;
 const stCount = document.getElementById("st-count") as HTMLSpanElement;

@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { ask, message } from "../ui/dialogs";
 import type { TreeEntry } from "../core/tree-types";
-import { formatBytes } from "../tabs/tabs";
+import { formatBytes } from "../core/format";
 
 interface PathDetails {
   path: string;

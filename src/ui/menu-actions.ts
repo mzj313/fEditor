@@ -25,7 +25,7 @@ import { showRecentPopover } from "../files/recent-popover";
 import { focusContentSearch } from "./sidebar";
 import { openPluginByMenuId } from "../plugins/host";
 import { comboFromEvent, DEFAULT_SHORTCUTS, getShortcut } from "./shortcuts";
-import { isJson, isToml, isYaml } from "../tabs/tabs";
+import { isJson, isToml, isYaml } from "../core/file-kind";
 import { exitEditorMaximize, toggleEditorMaximize } from "./maximize";
 
 interface MenuActionDeps {

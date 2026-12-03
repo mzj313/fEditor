@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { basename } from "../../tabs/tabs";
+import { basename } from "../../core/format";
 
 /** 图片优先走自定义协议；协议被拦截时才退回 base64，体积上限更保守 */
 const IMAGE_FALLBACK_LIMIT = 40 * 1024 * 1024;

@@ -1,4 +1,5 @@
-import type { TabStore, Tab } from "./tabs";
+import type { Tab } from "../core/tab-model";
+import type { TabStore } from "./tabs";
 
 const tabbar = document.getElementById("tabs") as HTMLDivElement;
 

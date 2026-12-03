@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { basename } from "../../tabs/tabs";
+import { basename } from "../../core/format";
 import { getUiScale } from "../../ui/ui-zoom";
 import {
   readBinary,

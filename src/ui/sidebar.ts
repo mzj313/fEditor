@@ -16,7 +16,7 @@ import {
   toggleQuickAccessCollapsed,
 } from "../app/session-state";
 import { showTransientStatus } from "./statusbar";
-import { normalizePath } from "../tabs/tabs";
+import { normalizePath } from "../core/format";
 
 interface SidebarDeps {
   /** 标签栏的文件树按钮在无工作区时会直接打开选目录对话框 */

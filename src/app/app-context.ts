@@ -4,6 +4,7 @@ import type { FileTree } from "../files/file-tree";
 import type { LineSearchHit } from "../core/line-search-types";
 import type { TerminalPanel } from "../ui/terminal";
 import type { TabStore } from "../tabs/tabs";
+import type { Tab } from "../core/tab-model";
 
 /**
  * 主窗口的全局共享对象。
@@ -28,6 +29,13 @@ export interface AppContext {
     hits: LineSearchHit[],
     onPick: (hit: LineSearchHit) => void,
   ): void;
+  /** 在主编辑区打开文件；由 main.ts 注入，预览模块不必反向依赖 file-open */
+  openFile(path: string): Promise<void>;
+  /** 保存后刷新文件树的 Git 颜色；由 main.ts 注入，tabs 层不必知道 git 存在 */
+  refreshGitStatus(): void;
+  /** Git 对比标签的显示与隐藏；由 main.ts 注入，方向为 git → tabs 单向 */
+  hideDiff(): void;
+  renderDiffTab(tab: Tab): void;
 }
 
 export const app = {} as AppContext;
