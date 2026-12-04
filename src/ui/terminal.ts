@@ -15,6 +15,9 @@ interface OutputEvent {
   data: number[];
 }
 
+/** 终端输出里的 http/https 链接；空白与反引号视为边界，能匹配 `http://x/` 反引号里的地址 */
+const TERMINAL_LINK_PATTERN = /https?:\/\/[^\s`'"<>]+/g;
+
 /**
  * 底部集成终端：单会话复用。
  * 已有会话时通过 cd 切目录而不是重建，避免丢失之前的输出。
@@ -236,6 +239,39 @@ export class TerminalPanel {
           () => undefined,
         );
       }
+    });
+
+    // 集成终端链接：悬停出现下划线，按住 Ctrl 单击交给系统浏览器。
+    // 普通单击直接放行，不干扰原有的文本选择与光标定位（与 VSCode 交互一致）。
+    term.registerLinkProvider({
+      provideLinks: (lineNumber, callback) => {
+        const text = term.buffer.active.getLine(lineNumber - 1)?.translateToString(true) ?? "";
+        const matches = [...text.matchAll(TERMINAL_LINK_PATTERN)];
+        if (!matches.length) {
+          callback(undefined);
+          return;
+        }
+        callback(
+          matches.map((match) => {
+            // 行尾的句读标点不属于 URL（如 "……3000/。"），裁掉避免整段当链接打开
+            const url = match[0].replace(/[.,;:)\]>'"}。，；：）】]+$/, "");
+            const start = match.index ?? 0;
+            return {
+              // xterm 的列号从 1 开始
+              range: {
+                start: { x: start + 1, y: lineNumber },
+                end: { x: start + url.length + 1, y: lineNumber },
+              },
+              text: url,
+              activate: (event, url) => {
+                // 键盘激活与普通点击都不处理，只认带 Ctrl 的鼠标事件
+                if (event.type === "keydown" || !(event as MouseEvent).ctrlKey) return;
+                void invoke("open_external", { url }).catch(() => undefined);
+              },
+            };
+          }),
+        );
+      },
     });
 
     this.unlisten = await listen<OutputEvent>("terminal-output", (event) => {
