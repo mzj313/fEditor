@@ -64,7 +64,7 @@ async function renderBinaryPreviewInner(
 
   // 音频不读进内存：交给 asset 协议流式读取，切标签时播放也不会中断
   if (kind === "audio") {
-    renderAudio(host, toolbar, path);
+    await renderAudio(host, toolbar, path);
     return;
   }
 

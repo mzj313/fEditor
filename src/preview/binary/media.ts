@@ -400,7 +400,11 @@ export function disposeMediaPath(path: string | null): void {
   }
 }
 
-export function renderAudio(host: HTMLElement, toolbar: HTMLElement, path: string): void {
+export async function renderAudio(
+  host: HTMLElement,
+  toolbar: HTMLElement,
+  path: string,
+): Promise<void> {
   disposeSyncPdf();
   lyricView = null;
   let audio = mediaCache.get(path) as HTMLAudioElement | undefined;
@@ -445,7 +449,7 @@ export function renderAudio(host: HTMLElement, toolbar: HTMLElement, path: strin
   main.append(title, meta, player, lyrics);
   card.append(main);
   host.replaceChildren(card);
-  buildSyncPdfPanel(card, audio, path, toolbar);
+  const syncReady = buildSyncPdfPanel(card, audio, path, toolbar);
 
   let fellBack = false;
   audio.onerror = () => {
@@ -475,6 +479,8 @@ export function renderAudio(host: HTMLElement, toolbar: HTMLElement, path: strin
   }
   // 通知桌面歌词窗：有音频了，显示控制条并同步音量
   publishPlayerState();
+  // 等同名 PDF 查找结束再返回：启动恢复时宿主据此决定是否自动打开底部终端
+  await syncReady;
 }
 
 export function renderVideo(host: HTMLElement, toolbar: HTMLElement, path: string): void {

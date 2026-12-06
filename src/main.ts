@@ -124,6 +124,13 @@ const terminal = new TerminalPanel(
 const terminalCloseButton = document.getElementById("terminal-close") as HTMLButtonElement;
 const terminalHost = document.getElementById("terminal-host") as HTMLDivElement;
 
+// 音频同步 PDF 时自动收起底部终端，把高度让给 PDF
+let syncPdfActive = false;
+window.addEventListener("feditor:sync-pdf-active", () => {
+  syncPdfActive = true;
+  if (terminal.visible) terminal.hide();
+});
+
 const tree = new FileTree(document.getElementById("file-tree") as HTMLDivElement, {
   // 单击复用当前标签，双击新开标签；已在其他标签打开的文件直接切过去
   onOpenFile: (path, mode) => void openFileFromTree(path, mode),
@@ -533,8 +540,9 @@ async function boot(): Promise<void> {
   syncSidebar();
   markStartup("文件树恢复");
 
-  // 集成终端默认打开：有工作区目录就自动展示；不抢焦点，编辑器保持可用
-  if (tree.currentRoot) {
+  // 集成终端默认打开：有工作区目录就自动展示；不抢焦点，编辑器保持可用。
+  // 启动即处于音频同步 PDF 时保持收起，把高度让给 PDF
+  if (tree.currentRoot && !syncPdfActive) {
     await terminal.open(tree.currentRoot, false);
   }
 
