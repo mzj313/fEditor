@@ -120,10 +120,11 @@ async function compareRevisions(
   }
 }
 
-/** 提交历史弹窗：单击选择（最多两项），双击 = 直接与工作区比较 */
+/** 提交历史弹窗：单击选择（最多两项），双击 = 直接与工作区比较；边缘可拖拽改大小 */
 async function showHistoryDialog(path: string, commits: GitCommit[]): Promise<void> {
   const wrap = document.createElement("div");
-  wrap.style.cssText = "width:460px;text-align:left;";
+  // 纵向 flex：列表区域随弹窗拉伸伸缩，按钮行始终贴底
+  wrap.style.cssText = "width:100%;min-height:0;display:flex;flex-direction:column;text-align:left;";
 
   const tip = document.createElement("div");
   tip.style.cssText = "margin-bottom:6px;color:var(--text-dim);font-size:12px;";
@@ -132,7 +133,7 @@ async function showHistoryDialog(path: string, commits: GitCommit[]): Promise<vo
 
   const list = document.createElement("div");
   list.style.cssText =
-    "max-height:300px;overflow-y:auto;font-size:12px;line-height:1.7;" +
+    "flex:1;min-height:0;overflow-y:auto;font-size:12px;line-height:1.7;" +
     "border-top:1px solid var(--border);border-bottom:1px solid var(--border);";
   wrap.append(list);
 
@@ -206,7 +207,7 @@ async function showHistoryDialog(path: string, commits: GitCommit[]): Promise<vo
   compareTwo.addEventListener("click", runTwo);
   sync();
 
-  await ask(wrap, [{ label: "关闭", value: "close" }]);
+  await ask(wrap, [{ label: "关闭", value: "close" }], { resizable: true });
 }
 
 /** 查看单个文件的提交历史；选中版本后打开对比标签 */

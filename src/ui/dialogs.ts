@@ -22,6 +22,7 @@ export function ask(
   /** 字符串按纯文本渲染；传 HTMLElement 时可直接塞带样式的列表 */
   message: string | HTMLElement,
   buttons: { label: string; value: string; primary?: boolean }[],
+  options?: { resizable?: boolean },
 ): Promise<string> {
   return new Promise((resolve) => {
     pending = resolve;
@@ -40,8 +41,76 @@ export function ask(
         return button;
       }),
     );
+    configureCardResize(options?.resizable === true);
     modal.hidden = false;
   });
+}
+
+/** 记忆拖拽后的弹窗尺寸；只对声明 resizable 的弹窗生效，跨打开沿用 */
+let savedDialogSize: { width: string; height: string } | null = null;
+
+/** 给弹窗卡片挂/卸右缘、下缘、右下角的拖拽热区；普通弹窗保持内容自适应 */
+function configureCardResize(resizable: boolean): void {
+  const card = modal.firstElementChild as HTMLElement | null;
+  if (!card) return;
+  card.classList.toggle("dialog-resizable", resizable);
+  card.querySelectorAll(".modal-resize-e, .modal-resize-s, .modal-resize-se")
+    .forEach((handle) => handle.remove());
+  if (!resizable) {
+    // 其他弹窗不拖底色：清掉内联尺寸，回到 CSS 默认的自适应布局
+    card.style.width = "";
+    card.style.height = "";
+    return;
+  }
+  if (savedDialogSize) {
+    card.style.width = savedDialogSize.width;
+    card.style.height = savedDialogSize.height;
+  }
+  const attach = (cls: string, mode: "e" | "s" | "se"): void => {
+    const handle = document.createElement("div");
+    handle.className = cls;
+    handle.addEventListener("pointerdown", (event) => startCardResize(event, card, mode));
+    card.append(handle);
+  };
+  attach("modal-resize-e", "e");
+  attach("modal-resize-s", "s");
+  attach("modal-resize-se", "se");
+}
+
+/** 拖动边缘改尺寸：以按下时的卡片尺寸为基准加鼠标位移，范围夹在视口内 */
+function startCardResize(
+  event: PointerEvent,
+  card: HTMLElement,
+  mode: "e" | "s" | "se",
+): void {
+  event.preventDefault();
+  const startX = event.clientX;
+  const startY = event.clientY;
+  const startWidth = card.offsetWidth;
+  const startHeight = card.offsetHeight;
+
+  const onMove = (moveEvent: PointerEvent): void => {
+    if (mode !== "s") {
+      const width = Math.min(
+        Math.max(startWidth + moveEvent.clientX - startX, 360),
+        window.innerWidth - 32,
+      );
+      card.style.width = `${width}px`;
+    }
+    if (mode !== "e") {
+      const height = Math.min(
+        Math.max(startHeight + moveEvent.clientY - startY, 240),
+        window.innerHeight - 32,
+      );
+      card.style.height = `${height}px`;
+    }
+    savedDialogSize = { width: card.style.width, height: card.style.height };
+  };
+  const onUp = (): void => {
+    window.removeEventListener("pointermove", onMove);
+  };
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp, { once: true });
 }
 
 export function message(text: string): Promise<string> {
@@ -55,6 +124,7 @@ export function promptText(title: string, initial = ""): Promise<string | null> 
     modalInput.value = initial;
     modalInput.hidden = false;
     modalActions.replaceChildren();
+    configureCardResize(false);
 
     const finish = (value: string | null) => {
       modal.hidden = true;
