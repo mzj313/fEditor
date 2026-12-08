@@ -3,7 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { app } from "../app/app-context";
-import { ask, closeModal, message } from "../ui/dialogs";
+import { ask, closeModal, makeDialogMovable, message } from "../ui/dialogs";
 import { openGitDiff } from "./diff-tab";
 import { activeText } from "../app/session-state";
 import { showTransientStatus } from "../ui/statusbar";
@@ -120,11 +120,25 @@ async function compareRevisions(
   }
 }
 
-/** 提交历史弹窗：单击选择（最多两项），双击 = 直接与工作区比较；边缘可拖拽改大小 */
+/** 提交历史弹窗：单击选择（最多两项），双击 = 直接与工作区比较；边缘可拖拽改大小，标题栏可拖动位置 */
 async function showHistoryDialog(path: string, commits: GitCommit[]): Promise<void> {
   const wrap = document.createElement("div");
   // 纵向 flex：列表区域随弹窗拉伸伸缩，按钮行始终贴底
   wrap.style.cssText = "width:100%;min-height:0;display:flex;flex-direction:column;text-align:left;";
+
+  // 标题栏既展示文件名也是拖动位置的手柄；× 提供与底部按钮等效的关闭
+  const titlebar = document.createElement("div");
+  titlebar.className = "history-titlebar";
+  const title = document.createElement("span");
+  title.className = "history-title";
+  title.textContent = `提交历史 — ${basename(path)}`;
+  title.title = path;
+  const closeButton = document.createElement("button");
+  closeButton.textContent = "×";
+  closeButton.title = "关闭";
+  closeButton.addEventListener("click", () => closeModal("close"));
+  titlebar.append(title, closeButton);
+  wrap.append(titlebar);
 
   const tip = document.createElement("div");
   tip.style.cssText = "margin-bottom:6px;color:var(--text-dim);font-size:12px;";
@@ -207,6 +221,8 @@ async function showHistoryDialog(path: string, commits: GitCommit[]): Promise<vo
   compareTwo.addEventListener("click", runTwo);
   sync();
 
+  // 弹窗卡片在 ask() 之后才挂进 DOM，拖动手柄里惰性查找
+  makeDialogMovable(titlebar, () => titlebar.closest(".modal-card") as HTMLElement | null);
   await ask(wrap, [{ label: "关闭", value: "close" }], { resizable: true });
 }
 

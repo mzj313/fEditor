@@ -46,64 +46,128 @@ export function ask(
   });
 }
 
+/** 弹窗平移偏移量按卡片元素记忆：标题栏拖动与左/上缘缩放共用同一份状态 */
+const dialogOffsets = new WeakMap<HTMLElement, { x: number; y: number }>();
+
+function dialogOffsetOf(card: HTMLElement): { x: number; y: number } {
+  let offset = dialogOffsets.get(card);
+  if (!offset) {
+    offset = { x: 0, y: 0 };
+    dialogOffsets.set(card, offset);
+  }
+  return offset;
+}
+
+function applyDialogTransform(card: HTMLElement, x: number, y: number): void {
+  card.style.transform = x === 0 && y === 0 ? "" : `translate(${x}px, ${y}px)`;
+}
+
+/**
+ * 让弹窗可拖动：按住 handle 平移卡片（transform 平移，不影响布局）。
+ * 卡片在 ask() 之后才挂进 DOM，所以通过 cardOf 惰性获取；
+ * handle 里的按钮（如关闭 ×）仍按普通点击处理，不触发拖动。
+ */
+export function makeDialogMovable(
+  handle: HTMLElement,
+  cardOf: () => HTMLElement | null,
+): void {
+  handle.addEventListener("pointerdown", (event) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    const card = cardOf();
+    if (!card) return;
+    event.preventDefault();
+    const offset = dialogOffsetOf(card);
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const baseX = offset.x;
+    const baseY = offset.y;
+    const onMove = (moveEvent: PointerEvent): void => {
+      offset.x = baseX + moveEvent.clientX - startX;
+      offset.y = baseY + moveEvent.clientY - startY;
+      applyDialogTransform(card, offset.x, offset.y);
+    };
+    const onUp = (): void => {
+      window.removeEventListener("pointermove", onMove);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, { once: true });
+  });
+}
+
 /** 记忆拖拽后的弹窗尺寸；只对声明 resizable 的弹窗生效，跨打开沿用 */
 let savedDialogSize: { width: string; height: string } | null = null;
 
-/** 给弹窗卡片挂/卸右缘、下缘、右下角的拖拽热区；普通弹窗保持内容自适应 */
+/** 给弹窗卡片挂/卸四条边与右下角的拖拽热区；普通弹窗保持内容自适应 */
 function configureCardResize(resizable: boolean): void {
   const card = modal.firstElementChild as HTMLElement | null;
   if (!card) return;
   card.classList.toggle("dialog-resizable", resizable);
-  card.querySelectorAll(".modal-resize-e, .modal-resize-s, .modal-resize-se")
-    .forEach((handle) => handle.remove());
+  card.querySelectorAll(".modal-resize-handle").forEach((handle) => handle.remove());
   if (!resizable) {
-    // 其他弹窗不拖底色：清掉内联尺寸，回到 CSS 默认的自适应布局
+    // 其他弹窗不拖底色：清掉内联尺寸与平移，回到 CSS 默认的自适应布局
     card.style.width = "";
     card.style.height = "";
+    card.style.transform = "";
+    dialogOffsets.delete(card);
     return;
   }
   if (savedDialogSize) {
     card.style.width = savedDialogSize.width;
     card.style.height = savedDialogSize.height;
   }
-  const attach = (cls: string, mode: "e" | "s" | "se"): void => {
+  const attach = (cls: string, mode: ResizeMode): void => {
     const handle = document.createElement("div");
-    handle.className = cls;
+    handle.className = `modal-resize-handle ${cls}`;
     handle.addEventListener("pointerdown", (event) => startCardResize(event, card, mode));
     card.append(handle);
   };
   attach("modal-resize-e", "e");
+  attach("modal-resize-w", "w");
   attach("modal-resize-s", "s");
+  attach("modal-resize-n", "n");
   attach("modal-resize-se", "se");
 }
 
-/** 拖动边缘改尺寸：以按下时的卡片尺寸为基准加鼠标位移，范围夹在视口内 */
+/** 拖拽方向：东西南北四条边 + 右下角 */
+type ResizeMode = "e" | "w" | "s" | "n" | "se";
+
+/** 拖动边缘改尺寸：右/下缘只改宽高；左/上缘同时平移卡片让对边保持不动 */
 function startCardResize(
   event: PointerEvent,
   card: HTMLElement,
-  mode: "e" | "s" | "se",
+  mode: ResizeMode,
 ): void {
   event.preventDefault();
   const startX = event.clientX;
   const startY = event.clientY;
   const startWidth = card.offsetWidth;
   const startHeight = card.offsetHeight;
+  const offset = dialogOffsetOf(card);
+  const baseX = offset.x;
+  const baseY = offset.y;
 
   const onMove = (moveEvent: PointerEvent): void => {
-    if (mode !== "s") {
+    const dx = moveEvent.clientX - startX;
+    const dy = moveEvent.clientY - startY;
+    // 左/上缘拖动时宽度变化量与平移量是 -dx 与 (startW - 新宽)/2：
+    // 平移恰好抵消中心点移动，右缘（对边）在屏幕上保持原位
+    if (mode !== "s" && mode !== "n") {
       const width = Math.min(
-        Math.max(startWidth + moveEvent.clientX - startX, 360),
+        Math.max(mode === "e" ? startWidth + dx : startWidth - dx, 360),
         window.innerWidth - 32,
       );
       card.style.width = `${width}px`;
+      if (mode === "w") offset.x = baseX + (startWidth - width) / 2;
     }
-    if (mode !== "e") {
+    if (mode !== "e" && mode !== "w") {
       const height = Math.min(
-        Math.max(startHeight + moveEvent.clientY - startY, 240),
+        Math.max(mode === "s" ? startHeight + dy : startHeight - dy, 240),
         window.innerHeight - 32,
       );
       card.style.height = `${height}px`;
+      if (mode === "n") offset.y = baseY + (startHeight - height) / 2;
     }
+    applyDialogTransform(card, offset.x, offset.y);
     savedDialogSize = { width: card.style.width, height: card.style.height };
   };
   const onUp = (): void => {

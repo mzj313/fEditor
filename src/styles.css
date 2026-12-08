@@ -1478,6 +1478,30 @@ body.resizing-y {
   overflow: auto;
 }
 
+/* 历史弹窗标题栏：拖动位置的手柄，也是弹窗的「身份证」 */
+.history-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: move;
+  user-select: none;
+}
+
+.history-title {
+  font-weight: 600;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.history-titlebar button {
+  cursor: pointer;
+  flex: none;
+}
+
 /* 边缘拖拽热区：贴卡片内缘的隐形条，鼠标移上去变对应方向的调整光标 */
 .modal-resize-e {
   position: absolute;
@@ -1492,6 +1516,24 @@ body.resizing-y {
   position: absolute;
   left: 0;
   bottom: 0;
+  width: 100%;
+  height: 8px;
+  cursor: ns-resize;
+}
+
+.modal-resize-w {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 100%;
+  cursor: ew-resize;
+}
+
+.modal-resize-n {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 8px;
   cursor: ns-resize;
