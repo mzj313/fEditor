@@ -10,6 +10,8 @@ let recent: string[] = [];
 /** 快速访问固定的目录；数组顺序就是显示顺序 */
 let pinned: string[] = [];
 let pinnedCollapsed = false;
+/** 资源管理器搜索区是否展开；收起时侧栏只显示 ⌕ 开关 */
+let searchVisible = false;
 
 /** 固定项变化时派发，侧栏据此重绘并按可见性显隐 */
 export const QUICK_ACCESS_CHANGED = "quick-access-changed";
@@ -96,6 +98,7 @@ export function buildSession(): SessionData {
     treeExpanded: treeRef.expandedDirs,
     pinned: [...pinned],
     pinnedCollapsed,
+    searchVisible,
   };
 }
 
@@ -169,6 +172,22 @@ export function toggleQuickAccessCollapsed(): boolean {
   pinnedCollapsed = !pinnedCollapsed;
   scheduleSessionSave(buildSession);
   return pinnedCollapsed;
+}
+
+export function isSearchVisible(): boolean {
+  return searchVisible;
+}
+
+/** 启动恢复用：只改内存，不触发会话写入 */
+export function setSearchVisible(visible: boolean): void {
+  searchVisible = visible;
+}
+
+/** 用户点击 ⌕ 开关：切换状态并落盘 */
+export function toggleSearchVisible(): boolean {
+  searchVisible = !searchVisible;
+  scheduleSessionSave(buildSession);
+  return searchVisible;
 }
 
 export function addRecent(path: string): void {

@@ -35,6 +35,7 @@ import {
   setRecent,
   setPinned,
   setQuickAccessCollapsed,
+  setSearchVisible,
 } from "./app/session-state";
 import { initPreviewPanel, refreshBinaryView } from "./preview/preview-panel";
 import { initLargeFile } from "./files/large-file";
@@ -457,6 +458,7 @@ async function boot(): Promise<void> {
     setRecent(session.recent ?? []);
     setPinned(session.pinned ?? []);
     setQuickAccessCollapsed(session.pinnedCollapsed === true);
+    setSearchVisible(session.searchVisible === true);
     for (const saved of session.tabs) {
       if (!saved.path) continue;
       // 标题始终是文件名，完整目录通过标签的悬停提示展示

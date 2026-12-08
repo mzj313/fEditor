@@ -45,6 +45,8 @@ export interface SessionData {
   pinned?: string[];
   /** 快速访问区块是否折叠 */
   pinnedCollapsed?: boolean;
+  /** 资源管理器搜索区是否展开（⌕ 开关状态） */
+  searchVisible?: boolean;
 }
 
 let timer: number | undefined;

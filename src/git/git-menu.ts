@@ -67,12 +67,6 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   if (entry && !entry.isDir && openPath) {
     entries.push({ type: "item", label: "用新标签打开", action: () => void openPath?.(entry.path) });
   }
-  // Git 是受版本控制目录里的高频操作，按 IDEA 习惯放在靠上位置；
-  // 目录行右键时把范围限定在该目录，文件/空白处仍为整个仓库
-  if (repo) {
-    next();
-    entries.push(...gitMenuEntries(target, logScope, entry, entry?.isDir ? entry.path : undefined));
-  }
   // 新建与刷新只对空白处或目录有意义，文件行走它们只会误导
   const onFolder = !entry || entry.isDir;
   if (onFolder) {
@@ -117,6 +111,12 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
       { type: "item", label: "折叠全部", action: () => void tree?.collapseAll() },
     ],
   });
+  // Git 子菜单收在最下面：上半部留给打开/新建/重命名等高频文件操作
+  // 目录行右键时把范围限定在该目录，文件/空白处仍为整个仓库
+  if (repo) {
+    next();
+    entries.push(...gitMenuEntries(target, logScope, entry, entry?.isDir ? entry.path : undefined));
+  }
 
   showContextMenu(event.clientX, event.clientY, entries);
 }
@@ -137,9 +137,6 @@ export async function showFolderMenu(dir: string, event: MouseEvent): Promise<vo
       entries.push({ type: "separator" });
     }
   };
-  if (repo) {
-    entries.push(...gitMenuEntries(dir, ".", null, dir));
-  }
   next();
   entries.push(
     { type: "item", label: "新建文件…", action: () => void createEntryIn(dir, false) },
@@ -158,8 +155,21 @@ export async function showFolderMenu(dir: string, event: MouseEvent): Promise<vo
   if (normalizePath(dir) === normalizePath(tree.currentRoot ?? "")) {
     entries.push({ type: "item", label: "刷新", action: () => void tree?.refresh() });
   }
+  // Git 子菜单与文件树菜单一致，收在最下面
+  if (repo) {
+    next();
+    entries.push(...gitMenuEntries(dir, ".", null, dir));
+  }
 
   showContextMenu(event.clientX, event.clientY, entries);
+}
+
+/** 任意目录的 Git 子菜单项；不在 git 仓库内时返回空数组，调用方据此决定是否追加 */
+export async function gitEntriesFor(dir: string): Promise<MenuEntry[]> {
+  const repo = await invoke<GitRepoInfo | null>("git_repo_info", { path: dir }).catch(
+    () => null,
+  );
+  return repo ? gitMenuEntries(dir, ".", null, dir) : [];
 }
 
 /** macOS 用 Finder 的措辞，其余平台用资源管理器 */

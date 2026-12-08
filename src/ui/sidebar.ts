@@ -3,17 +3,20 @@ import { app } from "../app/app-context";
 import { showContextMenu } from "./context-menu";
 import { ask, message } from "./dialogs";
 import { ensureEditMode, openPath } from "../files/file-open";
-import { showFolderMenu } from "../git/git-menu";
+import { showFolderMenu, gitEntriesFor } from "../git/git-menu";
+import type { MenuEntry } from "./context-menu";
 import type { LineSearchHit } from "../core/line-search-types";
 import { splitPath } from "../core/paths";
 import {
   addPinned,
   getPinned,
   isQuickAccessCollapsed,
+  isSearchVisible,
   movePinned,
   QUICK_ACCESS_CHANGED,
   removePinned,
   toggleQuickAccessCollapsed,
+  toggleSearchVisible,
 } from "../app/session-state";
 import { showTransientStatus } from "./statusbar";
 import { normalizePath } from "../core/format";
@@ -179,9 +182,30 @@ treeGroupHead.className = "tree-group-head";
 // 占位与快速访问的折叠箭头等宽，两个分组标题的文字左缘对齐
 const groupSpacer = document.createElement("span");
 groupSpacer.className = "tree-quick-twisty";
-treeGroupHead.append(groupSpacer, document.createTextNode("工作区"));
+const groupTitle = document.createElement("span");
+groupTitle.className = "tree-quick-title";
+groupTitle.textContent = "工作区";
+// 搜索区默认收起，靠这个开关唤出；样式复用快速访问的 "+" 按钮
+const searchToggle = document.createElement("button");
+searchToggle.type = "button";
+searchToggle.className = "tree-quick-add tree-search-toggle";
+searchToggle.textContent = "⌕";
+searchToggle.title = "显示/隐藏文件搜索";
+searchToggle.addEventListener("click", () => {
+  const visible = toggleSearchVisible();
+  applySearchVisibility(visible);
+  if (visible) searchInput.focus();
+  else resetSearch();
+});
+treeGroupHead.append(groupSpacer, groupTitle, searchToggle);
 treeGroupHead.hidden = true;
 sidebar.insertBefore(treeGroupHead, searchWrap);
+
+/** 同步搜索区与开关按钮的显隐状态 */
+function applySearchVisibility(visible: boolean): void {
+  searchWrap.hidden = !visible;
+  searchToggle.classList.toggle("active", visible);
+}
 
 const IS_MAC = navigator.userAgent.includes("Mac OS X");
 
@@ -211,8 +235,11 @@ function revealPinned(path: string): void {
   );
 }
 
-function showQuickMenu(path: string, event: MouseEvent): void {
-  showContextMenu(event.clientX, event.clientY, [
+/** 快速访问右键菜单；Git 子菜单放最下面，与文件树菜单保持一致 */
+async function showQuickMenu(path: string, event: MouseEvent): Promise<void> {
+  // 先判断目录是否在 git 仓库下，再一次性弹出菜单，避免菜单弹出后又被替换而闪烁
+  const gitEntries = await gitEntriesFor(path);
+  const entries: MenuEntry[] = [
     { type: "item", label: "打开", action: () => void openPinned(path) },
     {
       type: "item",
@@ -228,7 +255,11 @@ function showQuickMenu(path: string, event: MouseEvent): void {
         removePinned(path);
       },
     },
-  ]);
+  ];
+  if (gitEntries.length > 0) {
+    entries.push({ type: "separator" }, ...gitEntries);
+  }
+  showContextMenu(event.clientX, event.clientY, entries);
 }
 
 /**
@@ -356,7 +387,7 @@ function renderQuickAccess(): void {
     row.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       event.stopPropagation();
-      showQuickMenu(path, event);
+      void showQuickMenu(path, event);
     });
 
     row.addEventListener("pointerdown", (event) => {
@@ -696,6 +727,8 @@ export function focusContentSearch(): void {
     return;
   }
   expandSidebar();
+  // 搜索区可能被 ⌕ 开关收起了，快捷键入口要自动展开
+  if (!isSearchVisible()) applySearchVisibility(toggleSearchVisible());
   if (mode !== "content") switchMode("content");
   searchInput.focus();
   searchInput.select();
@@ -736,7 +769,8 @@ export function syncSidebar(): void {
     treeEmpty.hidden = false;
     treeGroupHead.hidden = true;
   } else {
-    searchWrap.hidden = false;
+    // 搜索区跟随开关状态：收起时只留 ⌕ 按钮在「工作区」标题右侧
+    applySearchVisibility(isSearchVisible());
     treeEmpty.hidden = true;
     treeGroupHead.hidden = false;
   }

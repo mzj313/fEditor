@@ -654,6 +654,11 @@ body.resizing-y {
   color: var(--accent);
 }
 
+/* 搜索区开关（⌕）：展开状态用主题色提示当前可见 */
+.tree-search-toggle.active {
+  color: var(--accent);
+}
+
 .tree-quick-list {
   display: flex;
   flex-direction: column;
