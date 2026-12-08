@@ -262,7 +262,9 @@ async function runGitLog(dir: string, scope: string): Promise<void> {
   const filter = scope ? ` -- ${terminal.quoteArg(scope)}` : "";
   // --oneline 只有短 hash 和标题，看不到作者；显式指定格式补上作者与日期
   const format = terminal.quoteArg("%h %ad %an  %s");
-  await terminal.run(dir, `git log --graph --date=short -20 --pretty=${format}${filter}`);
+  // 提交日期精确到秒（本机时区）；格式串含空格，经过终端要重新引起来
+  const dateFmt = terminal.quoteArg("format-local:%Y-%m-%d %H:%M:%S");
+  await terminal.run(dir, `git log --graph --date=${dateFmt} -20 --pretty=${format}${filter}`);
 }
 
 /** 还原文 git 加引号的路径：中文等非 ASCII 会被转成八进制字节转义 */

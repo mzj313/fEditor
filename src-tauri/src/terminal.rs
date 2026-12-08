@@ -499,7 +499,8 @@ pub fn git_file_log(path: String, limit: Option<u32>) -> Result<Vec<GitCommit>, 
         .args([
             "log",
             "--follow",
-            "--date=short",
+            // 精确到秒：提交日期按本机时区显示（format-local），Rust 直接传参无需 shell 引号
+            "--date=format-local:%Y-%m-%d %H:%M:%S",
             "-n",
             count.as_str(),
             "--pretty=%H%x1f%h%x1f%ad%x1f%an%x1f%s",
