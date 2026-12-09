@@ -76,13 +76,16 @@ fn svg_wrapper(path: &str) -> Result<Response<Cow<'static, [u8]>>, String> {
     }
     let bytes = std::fs::read(path).map_err(|e| format!("无法读取文件：{e}"))?;
     let text = String::from_utf8_lossy(&bytes);
-    // 按 HTML 解析时 script 里的 CDATA 标记会变成代码开头，直接造成语法错误
-    let cleaned = text.replace("<![CDATA[", "").replace("]]>", "");
+    // 必须保留 script/style 里的 CDATA 标记：SVG 在 HTML 里属于外来内容，
+    // 解析器会把 CDATA 段当纯文本，脚本内容原样交给 JS 执行。
+    // 若剥掉标记，脚本文本里的 "<xxx>"（如算法说明 <sha256(...)>）会被
+    // 解析成 script 的子元素；按规范带子元素的 SVG script 不会执行，
+    // 且无任何报错，表现为图内弹窗全部失效。
     let html = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><style>\
 html,body{{margin:0;height:100%;background:transparent;overflow:auto}}\
 svg{{width:100%;height:auto;display:block}}\
-</style></head><body>{cleaned}</body></html>"
+</style></head><body>{text}</body></html>"
     );
     Response::builder()
         .status(StatusCode::OK)
