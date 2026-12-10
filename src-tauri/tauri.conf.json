@@ -44,8 +44,146 @@
         "ext": ["md", "markdown"],
         "mimeType": "text/markdown",
         "role": "Editor",
-        "rank": "Default",
+        "rank": "Alternate",
         "contentTypes": ["net.daringfireball.markdown"]
+      },
+      {
+        "name": "纯文本",
+        "description": "纯文本与日志",
+        "ext": ["txt", "text", "log"],
+        "mimeType": "text/plain",
+        "role": "Editor",
+        "rank": "Alternate",
+        "contentTypes": ["public.plain-text"]
+      },
+      {
+        "name": "数据与配置文件",
+        "description": "JSON / YAML / XML / CSV / INI / TOML 等",
+        "ext": [
+          "json",
+          "yaml",
+          "yml",
+          "csv",
+          "ini",
+          "xml",
+          "toml",
+          "properties",
+          "env",
+          "editorconfig",
+          "plist",
+          "xsd",
+          "xsl",
+          "xslt",
+          "config",
+          "wsdl"
+        ],
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "name": "源代码",
+        "description": "常见编程语言与前端工程文件",
+        "ext": [
+          "rs",
+          "ts",
+          "tsx",
+          "js",
+          "jsx",
+          "mjs",
+          "cjs",
+          "mts",
+          "cts",
+          "vue",
+          "py",
+          "java",
+          "go",
+          "c",
+          "cpp",
+          "h",
+          "css",
+          "scss",
+          "less",
+          "sass",
+          "html",
+          "sh",
+          "bash",
+          "zsh",
+          "bat",
+          "cmd",
+          "command",
+          "ps1",
+          "psm1",
+          "sql",
+          "dockerfile",
+          "csproj",
+          "props",
+          "targets",
+          "resx",
+          "xaml"
+        ],
+        "role": "Editor",
+        "rank": "Alternate"
+      },
+      {
+        "name": "PDF 文档",
+        "description": "PDF 文档",
+        "ext": ["pdf"],
+        "mimeType": "application/pdf",
+        "role": "Viewer",
+        "rank": "Alternate",
+        "contentTypes": ["com.adobe.pdf"]
+      },
+      {
+        "name": "Word 文档",
+        "description": "Word 文档",
+        "ext": ["docx"],
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "name": "图片",
+        "description": "常见位图图片",
+        "ext": ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"],
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "name": "音频",
+        "description": "常见音频格式",
+        "ext": ["mp3", "m4a", "wav", "aac", "flac"],
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "name": "视频",
+        "description": "常见视频格式",
+        "ext": ["mp4", "webm"],
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "name": "压缩包",
+        "description": "压缩包结构预览",
+        "ext": [
+          "zip",
+          "jar",
+          "war",
+          "apk",
+          "xpi",
+          "aar",
+          "tar",
+          "tgz",
+          "gz",
+          "7z",
+          "rar",
+          "bz2",
+          "xz",
+          "zst",
+          "zipx",
+          "cab"
+        ],
+        "role": "Viewer",
+        "rank": "Alternate"
       }
     ]
   }
