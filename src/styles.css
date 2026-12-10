@@ -1861,6 +1861,16 @@ body.resizing-y {
   margin: 12px auto;
 }
 
+/* Markdown 内嵌的块级 svg 一般只写 viewBox 不写 width，
+   浏览器默认给它 300px 宽，1680 宽的链路图会被压成看不清的小图。
+   顶层块级 svg 拉伸到预览区宽度；行内小图标包在 <p> 里不会命中 */
+#preview-host > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 12px auto;
+}
+
 /* 单独打开的 .svg 文件整体居中展示，与 mermaid 图的观感保持一致 */
 .svg-preview {
   display: block;

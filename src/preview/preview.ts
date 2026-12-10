@@ -57,7 +57,24 @@ async function createRenderer(): Promise<{ render: (text: string) => string }> {
     ADD_TAGS: ["style", "foreignObject"],
   };
   return {
-    render: (text: string) => DOMPurify.sanitize(md.render(text), sanitizeConfig),
+    render: (text: string) => {
+      // 内嵌多行 svg 里常有空行，而 markdown 的 HTML 块遇空行即终止：
+      // 后半段 svg 会被拆成缩进代码块和散落标签，图整张碎掉。
+      // 先把整块 svg 摘出来换成占位段落，渲染完再原位回填，
+      // 回填后的完整 svg 交给 DOMPurify 统一净化。
+      const svgBlocks: string[] = [];
+      const masked = text.replace(/<svg[\s\S]*?<\/svg>/gi, (m) => {
+        svgBlocks.push(m);
+        return `\n\nfeditor-svg-placeholder-${svgBlocks.length - 1}\n\n`;
+      });
+      let html = md.render(masked);
+      // 占位符独占一行，markdown-it 会包成 <p>占位符</p>，连标签一起换回原块
+      html = html.replace(
+        /(?:<p>\s*)?feditor-svg-placeholder-(\d+)(?:\s*<\/p>)?/g,
+        (_, i) => svgBlocks[Number(i)] ?? "",
+      );
+      return DOMPurify.sanitize(html, sanitizeConfig);
+    },
   };
 }
 
