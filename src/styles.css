@@ -254,6 +254,12 @@ body.print-window #preview-host img {
   max-width: 100%;
 }
 
+/* 打印固定纸张字号，不跟随屏幕上的阅读字号，否则调到 24px 会打出巨字 */
+body.print-window #preview-host pre.hljs,
+body.print-window #preview-host pre code {
+  font-size: 10.5pt;
+}
+
 /* 状态栏里的列块模式开关：常驻显示，开启时高亮 */
 #block-toggle {
   border: none;
@@ -1012,8 +1018,8 @@ body.resizing-y {
   flex: 1;
   min-width: 0;
   height: 100%;
-  /* 预览文字按固定比例跟随编辑器字号，两侧调字号时观感同步 */
-  font-size: calc(var(--editor-font-size, 13.5px) * 0.96);
+  /* 预览字号独立于编辑器字号（--preview-font-size），由设置面板 / Ctrl+= 等调节 */
+  font-size: var(--preview-font-size, 16px);
   overflow: auto;
   padding: 24px 40px 60px;
   line-height: 1.7;
@@ -3650,7 +3656,8 @@ body.resizing-y {
   border-radius: 6px;
   overflow: auto;
   line-height: 1.55;
-  font-size: calc(var(--editor-font-size, 13.5px) * 0.92);
+  /* 代码块比正文小一档，仍随预览字号缩放 */
+  font-size: calc(var(--preview-font-size, 16px) * 0.9);
 }
 
 #preview-host pre.hljs code {

@@ -30,7 +30,8 @@ export function initStatusBar(deps: {
   editor = deps.editor;
   appWindow = deps.appWindow;
 
-  // 字号指示器：滚轮上下调节、单击恢复默认，改动实时反映到编辑器与预览
+  // 字号指示器：滚轮上下调节、单击恢复默认，改动实时反映到编辑器（预览字号独立设置）
+  stFont.title = "编辑区字号：滚轮上下调节，单击恢复默认（预览字号在设置里单独调）";
   const renderFont = () => {
     stFont.textContent = `${getFontSize()}px`;
   };

@@ -4,6 +4,11 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { getFontSize, onFontSizeChange, setFontSize } from "../ui/font-size";
+import {
+  getPreviewFontSize,
+  onPreviewFontSizeChange,
+  setPreviewFontSize,
+} from "../ui/preview-font-size";
 import { getUiFontSize, onUiFontSizeChange, setUiFontSize } from "../ui/ui-font";
 import { getUiScale, resetUiZoom } from "../ui/ui-zoom";
 import {
@@ -221,6 +226,30 @@ export function openSettingsDialog(): void {
   });
   sizeStack.append(sizeSlider, sizeValue);
 
+  // 预览字号：独立于编辑区字号，只影响 Markdown / 代码预览的阅读文字
+  const previewSizeStack = el("div", "settings-size-stack");
+  const previewSizeValue = el("span", "settings-size-value", `${getPreviewFontSize()}px`);
+  const previewSizeSlider = el("input", "settings-slider") as HTMLInputElement;
+  previewSizeSlider.type = "range";
+  previewSizeSlider.min = "12";
+  previewSizeSlider.max = "40";
+  previewSizeSlider.step = "0.5";
+  previewSizeSlider.value = String(getPreviewFontSize());
+  previewSizeSlider.addEventListener("input", () => {
+    setPreviewFontSize(Number.parseFloat(previewSizeSlider.value));
+  });
+  onPreviewFontSizeChange(() => {
+    previewSizeSlider.value = String(getPreviewFontSize());
+    previewSizeValue.textContent = `${getPreviewFontSize()}px`;
+  });
+  previewSizeStack.append(previewSizeSlider, previewSizeValue);
+
+  const previewSizeHint = el(
+    "p",
+    "settings-hint",
+    "只影响 Markdown 与代码预览区的阅读字号，与编辑区字号互不牵连。Ctrl/⌘+Option+= 放大，Ctrl/⌘+Option+− 缩小，Ctrl/⌘+Option+0 恢复默认；Ctrl/⌘+= 仍是整体界面缩放。",
+  );
+
   const lineHeightSelect = el("select", "settings-control") as HTMLSelectElement;
   for (const height of LINE_HEIGHTS) {
     const option = el("option", undefined, height) as HTMLOptionElement;
@@ -251,7 +280,9 @@ export function openSettingsDialog(): void {
 
   registerCategory("editor", "编辑器", [
     buildRow("字体", familySelect),
-    buildRow("字号", sizeStack),
+    buildRow("编辑区字号", sizeStack),
+    buildRow("预览字号", previewSizeStack),
+    previewSizeHint,
     buildRow("行高", lineHeightSelect),
     buildRow("自动换行", wrapToggle),
     buildRow("自动保存", autoSaveToggle),

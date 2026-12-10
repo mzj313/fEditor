@@ -21,6 +21,10 @@ const BASE_SHORTCUTS: Record<string, string> = {
   "view.preview": "Ctrl+E",
   "view.toc": "Ctrl+Shift+M",
   "view.maximize": "Ctrl+Alt+M",
+  // Ctrl+= / Ctrl+- / Ctrl+0 已被界面缩放占用，预览字号让到 Ctrl+Alt 组合上
+  "view.previewFontUp": "Ctrl+Alt+=",
+  "view.previewFontDown": "Ctrl+Alt+-",
+  "view.previewFontReset": "Ctrl+Alt+0",
   "settings.open": "Ctrl+,",
   "edit.find": "Ctrl+F",
   "edit.replace": "Ctrl+H",
@@ -56,6 +60,9 @@ const BASE_LABELS: Record<string, string> = {
   "view.preview": "切换预览",
   "view.toc": "文档目录",
   "view.maximize": "最大化编辑区",
+  "view.previewFontUp": "预览字号放大",
+  "view.previewFontDown": "预览字号缩小",
+  "view.previewFontReset": "预览字号重置",
   "settings.open": "设置",
   "edit.find": "查找",
   "edit.replace": "替换",
@@ -139,6 +146,32 @@ export function comboFromEvent(event: KeyboardEvent): string {
   if (event.ctrlKey || event.metaKey) parts.push("Ctrl");
   if (event.altKey) parts.push("Alt");
   if (event.shiftKey) parts.push("Shift");
-  const key = event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  const key = normalizeKey(event);
   return [...parts, key].join("+");
+}
+
+/**
+ * 修饰键按下时的键名归一化。
+ * - Shift+= 在多数键盘布局上报 "+"，与 "=" 合并，否则组合键里会出现「Ctrl+Shift++」
+ * - 带 Alt/Option 时 macOS 会把 = - 0 变成 ≠ – º 之类的字符，按 physical key（event.code）
+ *   取值，保证「Ctrl+Alt+=」这类组合在任何布局下都能命中
+ */
+function normalizeKey(event: KeyboardEvent): string {
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    switch (event.code) {
+      case "Equal":
+      case "NumpadAdd":
+        return "=";
+      case "Minus":
+      case "NumpadSubtract":
+        return "-";
+      case "Digit0":
+      case "Numpad0":
+        return "0";
+      default:
+        break;
+    }
+  }
+  const raw = event.key === "+" ? "=" : event.key;
+  return raw.length === 1 ? raw.toUpperCase() : raw;
 }

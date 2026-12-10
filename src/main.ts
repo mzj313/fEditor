@@ -21,6 +21,7 @@ import {
   bindTerminalResizer,
 } from "./app/layout";
 import { initFontSize } from "./ui/font-size";
+import { initPreviewFontSize } from "./ui/preview-font-size";
 import { initUiFont } from "./ui/ui-font";
 import { initEditorAppearance } from "./app/settings";
 import { finishStartupTiming, markStartup } from "./app/startup-timing";
@@ -367,6 +368,7 @@ async function boot(): Promise<void> {
   bindUiZoom();
   // 恢复上次的编辑器字号与字体外观，同样赶在首帧之前，避免先按默认值排一帧再跳
   initFontSize();
+  initPreviewFontSize();
   initUiFont();
   initEditorAppearance();
   // 空闲时预热 Markdown 渲染器，缩短首次打开预览的等待

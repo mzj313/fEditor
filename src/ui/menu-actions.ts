@@ -27,6 +27,11 @@ import { openPluginByMenuId } from "../plugins/host";
 import { comboFromEvent, DEFAULT_SHORTCUTS, getShortcut } from "./shortcuts";
 import { isJson, isToml, isYaml } from "../core/file-kind";
 import { exitEditorMaximize, toggleEditorMaximize } from "./maximize";
+import {
+  changePreviewFontSize,
+  getPreviewFontSize,
+  resetPreviewFontSize,
+} from "./preview-font-size";
 
 interface MenuActionDeps {
   toggleTree(): Promise<void>;
@@ -396,6 +401,15 @@ export async function handleMenuAction(action: string): Promise<void> {
     case "view.maximize":
       toggleEditorMaximize();
       break;
+    case "view.previewFontUp":
+    case "view.previewFontDown":
+    case "view.previewFontReset": {
+      // 只动预览区：写代码的字号不受影响，读数时随时放大
+      if (action === "view.previewFontReset") resetPreviewFontSize();
+      else changePreviewFontSize(action === "view.previewFontUp" ? 1 : -1);
+      showTransientStatus(`预览字号 ${getPreviewFontSize()}px`);
+      break;
+    }
     case "file.recent":
       showRecentPopover();
       break;

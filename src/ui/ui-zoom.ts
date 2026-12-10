@@ -105,6 +105,9 @@ export function bindUiZoom(): void {
 
 function onKeyDown(event: KeyboardEvent): void {
   if (!(event.ctrlKey || event.metaKey)) return;
+  // Ctrl+Alt 是预览字号（Ctrl+Alt+= / - / 0）的保留组合，界面缩放让路，
+  // 否则捕获阶段就把事件吃掉，后面的快捷键收不到
+  if (event.altKey) return;
   // Ctrl+0 复位，Ctrl+= / Ctrl+- 加减一档；等号键不带 Shift 时是 "="
   if (event.key === "0") {
     event.preventDefault();
