@@ -765,6 +765,11 @@ body.resizing-y {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+/* Ctrl/Shift 多选的行：底色提示，与键盘焦点行的描边区分 */
+.tree-row.selected {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
 /* 文件树悬停信息：类型、大小与修改时间 */
 .tree-tooltip {
   position: fixed;

@@ -47,6 +47,10 @@ export class FileTree {
   private activePath = "";
   /** 键盘当前所在行；每次渲染后按路径重新定位 */
   private focusPath = "";
+  /** Ctrl/Shift 多选的路径集合；普通单击即清空 */
+  private selection = new Set<string>();
+  /** Shift 范围选择的起点 */
+  private selectionAnchor: string | null = null;
   /** 当前显示顺序（含层级），键盘上下移动只在这份列表里走 */
   private visibleRows: Array<{ entry: TreeEntry; depth: number }> = [];
   private rowByPath = new Map<string, HTMLElement>();
@@ -60,6 +64,7 @@ export class FileTree {
     this.host.addEventListener("contextmenu", (event) => {
       if ((event.target as HTMLElement).closest(".tree-row")) return;
       event.preventDefault();
+      this.clearSelection();
       this.options.onContextMenu(null, event);
     });
 
@@ -82,6 +87,50 @@ export class FileTree {
     return Array.from(this.expanded);
   }
 
+  /** 当前多选的路径（含目录）；没有多选时为空数组 */
+  getSelection(): string[] {
+    return Array.from(this.selection);
+  }
+
+  private clearSelection(): void {
+    if (this.selection.size === 0) return;
+    this.selection.clear();
+    this.selectionAnchor = null;
+    this.applySelectionClass();
+  }
+
+  private applySelectionClass(): void {
+    for (const [path, row] of this.rowByPath) {
+      row.classList.toggle("selected", this.selection.has(path));
+    }
+  }
+
+  /** Ctrl+点击：切换一行的选中状态 */
+  private toggleSelection(path: string): void {
+    if (this.selection.has(path)) {
+      this.selection.delete(path);
+    } else {
+      this.selection.add(path);
+    }
+    this.selectionAnchor = path;
+    this.applySelectionClass();
+  }
+
+  /** Shift+点击：从锚点行到当前行（按可见顺序）范围选中 */
+  private selectRange(fromPath: string, toPath: string): void {
+    const from = this.visibleRows.findIndex((item) => item.entry.path === fromPath);
+    const to = this.visibleRows.findIndex((item) => item.entry.path === toPath);
+    if (from < 0 || to < 0) {
+      this.toggleSelection(toPath);
+      return;
+    }
+    const [start, end] = from <= to ? [from, to] : [to, from];
+    for (let index = start; index <= end; index += 1) {
+      this.selection.add(this.visibleRows[index].entry.path);
+    }
+    this.applySelectionClass();
+  }
+
   /** 打开文件夹；silent 用于会话恢复，目录已不存在时不弹窗打扰用户 */
   async setRoot(path: string, silent = false): Promise<boolean> {
     try {
@@ -92,6 +141,9 @@ export class FileTree {
       this.cache.clear();
       this.activePath = "";
       this.focusPath = "";
+      // 换根后旧路径全部失效，多选一并清掉
+      this.selection.clear();
+      this.selectionAnchor = null;
       await this.loadDir(info.path);
       this.render();
       this.options.onStateChange();
@@ -381,6 +433,7 @@ export class FileTree {
     row.style.paddingLeft = `${6 + depth * 12}px`;
     attachHoverInfo(row, entry);
     if (entry.isDir) row.classList.add("dir");
+    if (this.selection.has(entry.path)) row.classList.add("selected");
     if (!entry.isDir && normalizePath(entry.path) === normalizePath(this.activePath)) {
       row.classList.add("active");
     }
@@ -401,16 +454,28 @@ export class FileTree {
     name.style.color = entry.isDir ? dirStatusColor(entry.path) : fileStatusColor(entry.path);
     row.appendChild(name);
 
-    // 右键交给主界面弹自定义菜单，屏蔽 WebView 默认菜单
+    // 右键交给主界面弹自定义菜单，屏蔽 WebView 默认菜单。
+    // 右键的行不在多选集合里时清掉多选：此时菜单应只作用于这一行
     row.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (!this.selection.has(entry.path)) this.clearSelection();
       this.options.onContextMenu(entry, event);
     });
 
     if (entry.isDir) {
-      row.addEventListener("click", () => {
+      row.addEventListener("click", (event) => {
         this.setFocus(entry.path);
+        // Ctrl/Shift 是多选操作，不折叠目录
+        if (event.ctrlKey || event.metaKey) {
+          this.toggleSelection(entry.path);
+          return;
+        }
+        if (event.shiftKey) {
+          this.selectRange(this.selectionAnchor ?? this.focusPath, entry.path);
+          return;
+        }
+        this.clearSelection();
         void this.toggleDir(entry.path);
       });
       // 双击目录把它提升为工作区根，方便在上层/下层目录之间跳转
@@ -419,9 +484,18 @@ export class FileTree {
     }
 
     // 单击只挪焦点，不打开文件：避免浏览时误触把当前标签覆盖掉。
-    // 打开或切换文件统一用双击。
-    row.addEventListener("click", () => {
+    // 打开或切换文件统一用双击。Ctrl/Shift 支持多选，供 Git 批量提交等场景用
+    row.addEventListener("click", (event) => {
       this.setFocus(entry.path);
+      if (event.ctrlKey || event.metaKey) {
+        this.toggleSelection(entry.path);
+        return;
+      }
+      if (event.shiftKey) {
+        this.selectRange(this.selectionAnchor ?? this.focusPath, entry.path);
+        return;
+      }
+      this.clearSelection();
     });
     row.addEventListener("dblclick", () => {
       this.options.onOpenFile(entry.path, "reuse");

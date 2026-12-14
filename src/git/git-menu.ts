@@ -112,10 +112,21 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
     ],
   });
   // Git 子菜单收在最下面：上半部留给打开/新建/重命名等高频文件操作
-  // 目录行右键时把范围限定在该目录，文件/空白处仍为整个仓库
+  // 目录行右键时把范围限定在该目录，文件/空白处仍为整个仓库。
+  // 文件树多选时快照选中集合，提交弹窗据此预勾选
   if (repo) {
     next();
-    entries.push(...gitMenuEntries(target, logScope, entry, entry?.isDir ? entry.path : undefined));
+    // 文件树多选时快照选中集合，提交弹窗据此预勾选
+    const preselect = tree.getSelection();
+    entries.push(
+      ...gitMenuEntries(
+        target,
+        logScope,
+        entry,
+        entry?.isDir ? entry.path : undefined,
+        preselect,
+      ),
+    );
   }
 
   showContextMenu(event.clientX, event.clientY, entries);
@@ -223,6 +234,7 @@ function gitMenuEntries(
   logScope: string,
   entry: TreeEntry | null,
   scopeDir?: string,
+  preselect: string[] = [],
 ): MenuEntry[] {  // 菜单文字统一中文；会落到终端执行的项在括号里保留命令名，便于对照
   const entries: MenuEntry[] = [];
   // 文本文件才提供差异对比与写操作；PDF/图片等二进制文件直接对比没有意义
@@ -250,7 +262,14 @@ function gitMenuEntries(
     { type: "separator" },
     { type: "item", label: "拉取（git pull）", action: () => void terminal?.run(dir, "git pull") },
     { type: "item", label: "推送（git push）", action: () => void terminal?.run(dir, "git push") },
-    { type: "item", label: "提交改动…（git commit）", action: () => void commitAllChanges(dir, scopeDir) },
+    {
+      type: "item",
+      label:
+        preselect.length > 1
+          ? `提交改动…（git commit，已预选 ${preselect.length} 项）`
+          : "提交改动…（git commit）",
+      action: () => void commitAllChanges(dir, scopeDir, preselect),
+    },
   );
   return [{ type: "submenu", label: "Git", entries }];
 }
@@ -368,9 +387,16 @@ function hint(text: string): HTMLDivElement {
 /**
  * 把 git status --porcelain 的行渲染成带复选框的清单：
  * 左侧勾选决定是否提交，单击行在右侧预览与 HEAD 的差异（与 IDEA 一致）；
- * 文件按完整目录层级折叠，文件夹复选框级联到子文件
+ * 文件按完整目录层级折叠，文件夹复选框级联到子文件。
+ * preselect 是文件树多选传来的绝对路径（文件或目录）：命中的条目默认勾选，
+ * 其余不勾；一个都没命中时维持全选，避免打开弹窗就是空勾选。
  */
-function buildChangePicker(changes: string[], workRoot: string, scopeLabel = ""): ChangePicker {
+function buildChangePicker(
+  changes: string[],
+  workRoot: string,
+  scopeLabel = "",
+  preselect: string[] = [],
+): ChangePicker {
   const wrap = document.createElement("div");
   wrap.className = "commit-picker";
 
@@ -802,6 +828,20 @@ function buildChangePicker(changes: string[], workRoot: string, scopeLabel = "")
 
   renderNodes(rootNodes, 0, list);
 
+  // 文件树多选进入：按选中的文件/目录预勾选（目录视为其下全部文件）
+  const selectedNorm = preselect.map((path) => normalizePath(path).replace(/\/+$/, ""));
+  if (selectedNorm.length > 0) {
+    const inSelection = (relPath: string): boolean => {
+      const abs = normalizePath(joinRoot(relPath));
+      return selectedNorm.some((sel) => abs === sel || abs.startsWith(`${sel}/`));
+    };
+    const matched = entries.filter((entry) => inSelection(entry.right));
+    if (matched.length > 0) {
+      const pickedSet = new Set(matched);
+      for (const entry of entries) entry.box.checked = pickedSet.has(entry);
+    }
+  }
+
   allBox.addEventListener("change", () => {
     for (const entry of entries) entry.box.checked = allBox.checked;
     syncCount();
@@ -840,7 +880,11 @@ function buildChangePicker(changes: string[], workRoot: string, scopeLabel = "")
   };
 }
 
-async function commitAllChanges(dir: string, scopeDir?: string): Promise<void> {
+async function commitAllChanges(
+  dir: string,
+  scopeDir?: string,
+  preselect: string[] = [],
+): Promise<void> {
   // 存成局部常量：多个 await 之后模块级变量的类型收窄会失效
   const shell = terminal;
   if (!shell) return;
@@ -867,7 +911,7 @@ async function commitAllChanges(dir: string, scopeDir?: string): Promise<void> {
     );
     return;
   }
-  const picker = buildChangePicker(changes, workRoot, scope ? `${scope}/` : "");
+  const picker = buildChangePicker(changes, workRoot, scope ? `${scope}/` : "", preselect);
   try {
     // 清单与提交信息在同一个弹窗里；勾选或信息为空时提示后重新打开，保留已填状态
     let picked: string[] = [];
