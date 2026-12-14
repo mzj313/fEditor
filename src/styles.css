@@ -1848,6 +1848,14 @@ body.resizing-y {
   height: auto;
 }
 
+/* 深色主题下 mermaid 图仍是浅色设计（深色文字/连线 + 透明背景），
+   直接放在深色背景上连线和文字都会糊掉。给图加白色圆角卡片，
+   让它始终以作者设计的观感呈现，类似 GitHub 深色模式处理浅色图片 */
+:root[data-theme="dark"] .mermaid-diagram {
+  background: #ffffff;
+  border-radius: 8px;
+}
+
 /* 语法错误时保留源码，用左侧色条和提示文字标明失败原因 */
 .mermaid-error {
   border-left: 3px solid #d9534f;
@@ -3504,6 +3512,17 @@ body.resizing-y {
 /* 当前定位到的改动行 */
 .diff-row.diff-current {
   outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* 对比页查找：命中词黄底标记，当前定位行加醒目外框 */
+.diff-hit-word {
+  background: rgba(230, 219, 116, 0.55);
+  border-radius: 2px;
+}
+
+.diff-row.diff-find-current {
+  outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
 

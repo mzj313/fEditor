@@ -4,6 +4,7 @@
 
 import { app } from "../app/app-context";
 import { buildDiffRows, MAX_RENDER_ROWS, type DiffKind, type DiffRow } from "./diff-engine";
+import { resetDiffFind } from "./diff-find";
 import { showTransientStatus } from "../ui/statusbar";
 import type { GitDiff, Tab } from "../core/tab-model";
 import { createTab } from "../tabs/tabs";
@@ -71,6 +72,8 @@ function el<K extends keyof HTMLElementTagNameMap>(
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+export { el };
 
 /** 差异行背景：修改/删除在左栏，修改/新增在右栏 */
 function kindClass(kind: DiffKind, side: "left" | "right"): string {
@@ -147,6 +150,8 @@ function renderHead(diff: GitDiff, stats: DiffStats): void {
 export function renderDiffTab(tab: Tab): void {
   const diff = tab.diff;
   if (!diff) return;
+  // 旧的命中高亮随 DOM 重建一起作废，先把查找弹框的状态清掉
+  resetDiffFind();
   editorHost.hidden = true;
   diffWrap.hidden = false;
 

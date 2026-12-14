@@ -90,6 +90,19 @@ export function closeFindDialog(): void {
   dialog.backdrop.hidden = true;
 }
 
+// Esc 只在焦点位于弹窗内时才会冒泡到卡片上的监听；用户点过编辑器内容后
+// 焦点在外面，弹窗就关不掉了。这里用全局捕获兜底：弹窗可见时 Esc 一律关闭。
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || !dialog || dialog.backdrop.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeFindDialog();
+  },
+  true,
+);
+
 function setReplaceMode(current: FindDialog, withReplace: boolean): void {
   current.replaceRow.hidden = !withReplace;
   current.replaceButton.hidden = !withReplace;

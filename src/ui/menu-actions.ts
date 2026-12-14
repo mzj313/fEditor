@@ -8,6 +8,7 @@ import { formatJsonText } from "../editor/json-lang";
 import { checkToml, checkYaml, formatTomlText, formatYamlText } from "../editor/config-lang";
 import { findNext, findPrevious, replaceAllMatches } from "../editor/search";
 import { openWholeFileSearch } from "../editor/find-dialog";
+import { openDiffFind } from "../git/diff-find";
 import { toggleToc } from "../preview/toc";
 import { openSettingsDialog } from "../app/settings";
 import { printActiveMarkdown, togglePreview } from "../preview/preview-panel";
@@ -107,9 +108,15 @@ async function formatJsonTab(): Promise<void> {
 
 async function openSearchInEditor(withReplace: boolean): Promise<void> {
   if (!ensureEditMode()) return;
+  const active = app.store.active;
   // 大文件只读浏览没有加载全文，Ctrl+F 直接搜整份文件
-  if (app.store.active?.large) {
+  if (active?.large) {
     openWholeFileSearch();
+    return;
+  }
+  // 对比视图是纯 DOM 渲染，编辑器查找搜不到它的内容，走专用弹框
+  if (active?.diff) {
+    openDiffFind();
     return;
   }
   app.editor.focus();
