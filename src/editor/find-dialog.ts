@@ -426,13 +426,19 @@ function buildWholeFileDialog(): HTMLDivElement {
   backdrop.addEventListener("pointerdown", (event) => {
     if (event.target === backdrop) backdrop.hidden = true;
   });
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
+  // 焦点不在弹框内（用户点过侧栏结果等）时 Esc 也要能关：全局捕获兜底，
+  // 输入框上不再单独绑 Esc，避免两条路径重复处理
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape" || backdrop.hidden) return;
       event.preventDefault();
       event.stopPropagation();
       backdrop.hidden = true;
-      return;
-    }
+    },
+    true,
+  );
+  input.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
     const keyword = input.value.trim();

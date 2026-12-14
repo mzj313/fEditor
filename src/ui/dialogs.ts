@@ -9,6 +9,13 @@ const modalActions = document.getElementById("modal-actions") as HTMLDivElement;
 /** 当前 ask 的 resolve：内容区自带按钮的弹窗用 closeModal 主动关闭 */
 let pending: ((value: string) => void) | null = null;
 
+/** 按钮组里充当「取消」的 value：Esc 关闭时按它 resolve，
+ * 不能用裸 "close"——部分调用方只认自己的取消值，裸 close 会被当作默认动作 */
+let cancelValue = "close";
+
+/** promptText 活动时的取消入口：Esc 全局兜底调用 */
+let promptCancel: (() => void) | null = null;
+
 /** 关闭弹窗并让对应的 ask 继续执行；没有待处理弹窗时什么都不做 */
 export function closeModal(value = "close"): void {
   if (!pending) return;
@@ -17,6 +24,24 @@ export function closeModal(value = "close"): void {
   modal.hidden = true;
   resolve(value);
 }
+
+// Esc 关闭当前模态：ask 弹窗按取消值 resolve；输入弹窗走自身的取消逻辑。
+// 焦点可能不在弹窗内（用户点过页面其他地方），所以用全局捕获兜底；
+// 先于其他全局 Esc 处理（如退出预览），弹窗打开时关闭弹窗优先。
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || modal.hidden) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (pending) {
+      closeModal(cancelValue);
+      return;
+    }
+    promptCancel?.();
+  },
+  true,
+);
 
 export function ask(
   /** 字符串按纯文本渲染；传 HTMLElement 时可直接塞带样式的列表 */
@@ -32,6 +57,10 @@ export function ask(
       modalMessage.replaceChildren(message);
     }
     modalInput.hidden = true;
+    // Esc 触发时按取消类按钮的 value 返回；没有取消按钮的提示框退回 "close"
+    cancelValue =
+      buttons.find((item) => item.value === "cancel" || item.value === "close")?.value ??
+      "close";
     modalActions.replaceChildren(
       ...buttons.map((item) => {
         const button = document.createElement("button");
@@ -194,6 +223,7 @@ export function promptText(title: string, initial = ""): Promise<string | null> 
       modal.hidden = true;
       modalInput.hidden = true;
       modalInput.onkeydown = null;
+      promptCancel = null;
       resolve(value);
     };
 
@@ -210,14 +240,13 @@ export function promptText(title: string, initial = ""): Promise<string | null> 
     cancel.addEventListener("click", () => finish(null));
 
     modalActions.append(confirm, cancel);
-    // 回车确认、Esc 取消，避免必须动鼠标
+    // 回车确认；Esc 由模块级全局监听统一处理（promptCancel 已指向取消按钮），
+    // 这里不再单独绑定，避免焦点移出输入框后失效
+    promptCancel = () => cancel.click();
     modalInput.onkeydown = (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         confirm.click();
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        cancel.click();
       }
     };
 
