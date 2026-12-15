@@ -554,6 +554,73 @@ pub fn git_restore(path: String) -> Result<(), String> {
     Ok(())
 }
 
+/// 丢弃本地改动并对齐远端：fetch 当前分支的上游远端后 reset --hard。
+/// 未跟踪文件保留；返回仓库根与上游分支名，供前端刷新文件树和已打开标签。
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GitResetReport {
+    pub root: String,
+    pub upstream: String,
+}
+
+#[tauri::command]
+pub fn git_discard_to_upstream(path: String) -> Result<GitResetReport, String> {
+    let Some(root) = repo_root(Path::new(&path)) else {
+        return Err("当前目录不在 git 仓库中".to_string());
+    };
+
+    // 先解析上游（如 origin/main），再只抓取对应远端，多远端时不会抓错
+    let upstream_output = git_command()
+        .arg("-C")
+        .arg(&root)
+        .args(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"])
+        .output()
+        .map_err(|error| format!("执行 git 失败：{error}"))?;
+    if !upstream_output.status.success() {
+        return Err("当前分支没有配置上游分支，无法重置到远端。先推送一次并设置 upstream。".to_string());
+    }
+    let upstream = String::from_utf8_lossy(&upstream_output.stdout)
+        .trim()
+        .to_string();
+    if upstream.is_empty() {
+        return Err("无法解析当前分支的上游分支".to_string());
+    }
+
+    let mut fetch = git_command();
+    fetch.arg("-C").arg(&root).args(["fetch", "--prune"]);
+    if let Some((remote, _)) = upstream.split_once('/') {
+        fetch.arg(remote);
+    }
+    let fetched = fetch
+        .output()
+        .map_err(|error| format!("执行 git fetch 失败：{error}"))?;
+    if !fetched.status.success() {
+        let stderr = String::from_utf8_lossy(&fetched.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "git fetch 失败".to_string()
+        } else {
+            stderr
+        });
+    }
+
+    let reset = git_command()
+        .arg("-C")
+        .arg(&root)
+        .args(["reset", "--hard", upstream.as_str()])
+        .output()
+        .map_err(|error| format!("执行 git reset 失败：{error}"))?;
+    if !reset.status.success() {
+        let stderr = String::from_utf8_lossy(&reset.stderr).trim().to_string();
+        return Err(if stderr.is_empty() {
+            "git reset 失败".to_string()
+        } else {
+            stderr
+        });
+    }
+
+    Ok(GitResetReport { root, upstream })
+}
+
 /// 把文件加入暂存区
 #[tauri::command]
 pub fn git_add(path: String) -> Result<(), String> {

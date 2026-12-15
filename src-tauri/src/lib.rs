@@ -564,6 +564,7 @@ pub fn run() {
             terminal::git_show,
             terminal::git_file_log,
             terminal::git_restore,
+            terminal::git_discard_to_upstream,
             terminal::git_add,
             clipboard::clipboard_read,
             clipboard::clipboard_write,

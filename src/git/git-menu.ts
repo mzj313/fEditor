@@ -16,6 +16,8 @@ import { parentDir } from "../core/paths";
 import { addPinned, isPinned, removePinned } from "../app/session-state";
 import { showTransientStatus } from "../ui/statusbar";
 import { normalizePath } from "../core/format";
+import { app } from "../app/app-context";
+import { reloadTab } from "../tabs/tab-save";
 import { binaryKindOf } from "../core/file-kind";
 import type { TerminalPanel } from "../ui/terminal";
 import { createEntry, createEntryIn, deleteEntry, renameEntry } from "../files/tree-files";
@@ -270,8 +272,53 @@ function gitMenuEntries(
           : "提交改动…（git commit）",
       action: () => void commitAllChanges(dir, scopeDir, preselect),
     },
+    { type: "separator" },
+    {
+      type: "item",
+      label: "丢弃本地改动并重置到远端…（git reset --hard）",
+      action: () => void discardLocalToUpstream(dir),
+    },
   );
   return [{ type: "submenu", label: "Git", entries }];
+}
+
+/** 丢弃本地改动并对齐远端：确认后 fetch + reset --hard，再刷新文件树和已打开标签 */
+async function discardLocalToUpstream(dir: string): Promise<void> {
+  const choice = await ask(
+    "将执行：\n  git fetch --prune\n  git reset --hard <上游分支>\n\n" +
+      "工作区和暂存区的未提交修改、本地未推送的提交都会被丢弃；未跟踪的新文件会保留。\n" +
+      "仍在磁盘上的已打开文件会重新加载，未保存的编辑内容也会丢失。\n\n" +
+      "此操作无法撤销，确定继续吗？",
+    [
+      { label: "丢弃并重置", value: "reset", primary: true },
+      { label: "取消", value: "cancel" },
+    ],
+  );
+  if (choice !== "reset") return;
+
+  let report: { root: string; upstream: string };
+  try {
+    report = await invoke<{ root: string; upstream: string }>("git_discard_to_upstream", {
+      path: dir,
+    });
+  } catch (error) {
+    await message(`重置到远端失败：\n${error}`);
+    return;
+  }
+
+  void tree?.refresh();
+  // 重置改变了磁盘内容：把仓库内仍存在的已打开标签按新内容重载
+  const root = normalizePath(report.root);
+  for (const tab of app.store.tabs) {
+    if (!tab.path || tab.diff) continue;
+    const path = normalizePath(tab.path);
+    if (path !== root && !path.startsWith(root.endsWith("/") ? root : `${root}/`)) continue;
+    const exists = await invoke<boolean>("path_exists", { path: tab.path }).catch(() => false);
+    if (!exists) continue;
+    tab.langApplied = false;
+    await reloadTab(tab);
+  }
+  showTransientStatus(`已重置到 ${report.upstream}`);
 }
 
 /** 按所选文件/目录查看提交历史；引号规则要等终端起来后才能确定 */
