@@ -5,6 +5,7 @@
 //! 只把交互外壳换成居中弹框，因此正则、整词、区分大小写的行为和原来一致。
 
 import type { EditorView } from "@codemirror/view";
+import { makeDialogMovable } from "../ui/dialogs";
 import {
   SearchQuery,
   findNext,
@@ -201,6 +202,8 @@ function ensureDialog(view: EditorView): FindDialog {
   card.insertBefore(title, card.firstChild);
   backdrop.appendChild(card);
   document.body.appendChild(backdrop);
+  // 标题栏按住可拖动位置；拖动偏移按卡片记忆，重开弹窗保持上次位置
+  makeDialogMovable(title, () => card);
 
   const current: FindDialog = {
     view,
@@ -422,6 +425,8 @@ function buildWholeFileDialog(): HTMLDivElement {
   card.append(title, row, hint, actions);
   backdrop.append(card);
   document.body.append(backdrop);
+  // 与查找替换弹窗一致：标题栏可拖动
+  makeDialogMovable(title, () => card);
 
   backdrop.addEventListener("pointerdown", (event) => {
     if (event.target === backdrop) backdrop.hidden = true;

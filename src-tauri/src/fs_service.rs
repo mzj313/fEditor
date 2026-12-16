@@ -303,7 +303,11 @@ pub fn read_tree(state: State<'_, AppState>, path: Option<String>) -> Result<Vec
         Some(value) => resolve_inside_root(&state, &value)?,
         None => lock_root(&state)?,
     };
+    list_entries(&directory)
+}
 
+/// read_tree 的公共主体：读一个目录并按名称自然排序
+fn list_entries(directory: &std::path::Path) -> Result<Vec<Entry>, String> {
     if !directory.is_dir() {
         return Err("目标不是文件夹".to_string());
     }
@@ -347,6 +351,59 @@ pub fn read_tree(state: State<'_, AppState>, path: Option<String>) -> Result<Vec
     });
 
     Ok(entries)
+}
+
+/// 「此电脑」虚拟根的盘符条目
+#[derive(serde::Serialize)]
+pub struct DriveInfo {
+    /// 盘符根路径，如 `C:\`
+    path: String,
+    /// 显示名，目前直接用盘符路径
+    name: String,
+}
+
+/// 枚举可用的顶层位置：此电脑视图使用，不受工作区根限制。
+/// Windows 列盘符（A-Z 存在性探测）；macOS 列文件系统根与挂载卷（访达的「位置」）；
+/// Linux 退化为根目录。只返回顶层路径本身，不含任何目录内容
+#[tauri::command]
+pub fn list_drives() -> Vec<DriveInfo> {
+    let mut drives = Vec::new();
+    if cfg!(target_os = "macos") {
+        // 内置磁盘对应文件系统根；/Volumes 下是包括 U 盘、网络卷在内的全部挂载点
+        drives.push(DriveInfo {
+            path: "/".to_string(),
+            name: "Macintosh HD".to_string(),
+        });
+        if let Ok(entries) = fs::read_dir("/Volumes") {
+            for item in entries.flatten() {
+                let path = item.path().to_string_lossy().to_string();
+                if item.path().is_dir() {
+                    drives.push(DriveInfo { name: path.clone(), path });
+                }
+            }
+        }
+    } else if cfg!(target_os = "windows") {
+        for letter in b'A'..=b'Z' {
+            let path = format!("{}:\\", letter as char);
+            let exists = fs::metadata(&path).map(|meta| meta.is_dir()).unwrap_or(false);
+            if exists {
+                drives.push(DriveInfo { name: path.clone(), path });
+            }
+        }
+    } else {
+        drives.push(DriveInfo {
+            path: "/".to_string(),
+            name: "/".to_string(),
+        });
+    }
+    drives
+}
+
+/// 工作区根之外的目录浏览：此电脑视图展开盘符后用。
+/// 条目规则与 read_tree 完全一致；这是本地磁盘浏览器的预期行为
+#[tauri::command]
+pub fn read_dir_global(path: String) -> Result<Vec<Entry>, String> {
+    list_entries(&std::path::PathBuf::from(&path))
 }
 
 /// 搜索命中的文件；depth 是相对搜索起点的子目录层数，0 表示起点自身这一层

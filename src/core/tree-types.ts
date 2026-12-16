@@ -9,4 +9,6 @@ export interface TreeEntry {
   isDir: boolean;
   size: number;
   modified: number;
+  /** 此电脑视图的顶层位置（盘符/挂载卷）：没有大小与时间，不挂悬停提示 */
+  drive?: boolean;
 }

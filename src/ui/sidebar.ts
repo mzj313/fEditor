@@ -28,6 +28,8 @@ interface SidebarDeps {
 
 let deps: SidebarDeps;
 
+const IS_MAC = navigator.userAgent.includes("Mac OS X");
+
 export function initSidebar(d: SidebarDeps): void {
   deps = d;
 }
@@ -151,7 +153,18 @@ quickAdd.type = "button";
 quickAdd.className = "tree-quick-add";
 quickAdd.textContent = "+";
 quickAdd.title = "固定一个常用目录";
-quickHead.append(quickTwisty, quickTitle, quickAdd);
+
+// 「此电脑」入口：随时可切到盘符浏览视图（Windows 资源管理器的「此电脑」/访达的位置）
+const computerButton = document.createElement("button");
+computerButton.type = "button";
+computerButton.className = "tree-quick-add";
+computerButton.textContent = "⌂";
+computerButton.title = IS_MAC ? "浏览文件系统（磁盘与挂载卷）" : "浏览此电脑（盘符列表）";
+computerButton.addEventListener("click", () => {
+  app.tree.showComputer();
+  syncSidebar();
+});
+quickHead.append(quickTwisty, quickTitle, computerButton, quickAdd);
 
 const quickList = document.createElement("div");
 quickList.className = "tree-quick-list";
@@ -173,7 +186,16 @@ emptyOpen.type = "button";
 emptyOpen.className = "tree-empty-open";
 emptyOpen.textContent = "打开文件夹…";
 emptyOpen.addEventListener("click", () => void deps.openFolder());
-treeEmpty.append(emptyTitle, emptyHint, emptyOpen);
+// 没有工作区时的另一个入口：直接浏览此电脑盘符（Mac 为文件系统根与挂载卷）
+const emptyComputer = document.createElement("button");
+emptyComputer.type = "button";
+emptyComputer.className = "tree-empty-open";
+emptyComputer.textContent = IS_MAC ? "浏览文件系统" : "浏览此电脑";
+emptyComputer.addEventListener("click", () => {
+  app.tree.showComputer();
+  syncSidebar();
+});
+treeEmpty.append(emptyTitle, emptyHint, emptyOpen, emptyComputer);
 sidebar.insertBefore(treeEmpty, fileTreeHost);
 
 /** 「工作区」分组标题：与快速访问形成两个明确小节，搜索框归到工作区下 */
@@ -206,8 +228,6 @@ function applySearchVisibility(visible: boolean): void {
   searchWrap.hidden = !visible;
   searchToggle.classList.toggle("active", visible);
 }
-
-const IS_MAC = navigator.userAgent.includes("Mac OS X");
 
 /** 目录最后一段名字，用于快速访问行标题 */
 function dirName(path: string): string {
@@ -247,6 +267,8 @@ async function showQuickMenu(path: string, event: MouseEvent): Promise<void> {
       action: () => revealPinned(path),
     },
     { type: "item", label: "在集成终端打开", action: () => void app.terminal.open(path) },
+    // 目录内容可能被外部程序改动：提供重读入口
+    { type: "item", label: "刷新", action: () => void app.tree.refreshDir(path) },
     { type: "separator" },
     {
       type: "item",
@@ -757,13 +779,20 @@ export function syncSidebar(): void {
     lastSearchRoot = root;
     resetSearch();
   }
-  // 有工作区或有固定目录都可以显示侧栏，未打开文件夹时仍能直达常用目录
-  const visible = !treeCollapsed && (root !== null || getPinned().length > 0);
+  // 有工作区、有固定目录或处于此电脑视图都显示侧栏，未打开文件夹时仍能直达常用目录
+  const visible =
+    !treeCollapsed && (root !== null || getPinned().length > 0 || tree.isComputerMode);
   sidebar.hidden = !visible;
   // 拖动条与侧栏同进同退，放在 JS 里控制避免依赖 DOM 相邻顺序
   sidebarResizer.hidden = !visible;
-  // 没有工作区时搜索缺少起点，隐藏搜索框与空树，改为空状态提示
-  if (root === null) {
+  // 此电脑视图：文件树区域显示盘符浏览，不显示空状态提示
+  if (app.tree.isComputerMode) {
+    searchWrap.hidden = true;
+    fileTreeHost.hidden = false;
+    treeEmpty.hidden = true;
+    treeGroupHead.hidden = true;
+  } else if (root === null) {
+    // 没有工作区时搜索缺少起点，隐藏搜索框与空树，改为空状态提示
     searchWrap.hidden = true;
     fileTreeHost.hidden = true;
     treeEmpty.hidden = false;
@@ -783,6 +812,14 @@ function renderCrumbs(): void {
   const root = tree.currentRoot;
   rootCrumbs.replaceChildren();
   rootUpButton.disabled = true;
+  // 此电脑视图：面包屑显示标题，上一级按钮无效
+  if (tree.isComputerMode) {
+    const crumb = document.createElement("button");
+    crumb.className = "crumb current";
+    crumb.textContent = IS_MAC ? "文件系统" : "此电脑";
+    rootCrumbs.appendChild(crumb);
+    return;
+  }
   if (!root) return;
 
   const parts = splitPath(root);

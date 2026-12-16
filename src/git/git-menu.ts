@@ -102,7 +102,7 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   next();
   entries.push({ type: "item", label: "在集成终端打开", action: () => void terminal?.open(target) });
   if (onFolder) {
-    entries.push({ type: "item", label: "刷新", action: () => void tree?.refresh() });
+    entries.push({ type: "item", label: "刷新", action: () => void tree?.refreshDir(target) });
   }
   // 展开/折叠是低频视图操作，收进子菜单避免把主菜单撑长
   entries.push({
@@ -164,10 +164,8 @@ export async function showFolderMenu(dir: string, event: MouseEvent): Promise<vo
   );
   next();
   entries.push({ type: "item", label: "在集成终端打开", action: () => void terminal?.open(dir) });
-  // 刷新只对当前工作区根有意义，祖先目录刷新的是树里看不到的内容
-  if (normalizePath(dir) === normalizePath(tree.currentRoot ?? "")) {
-    entries.push({ type: "item", label: "刷新", action: () => void tree?.refresh() });
-  }
+  // 面包屑任意一级都能刷新该层目录内容
+  entries.push({ type: "item", label: "刷新", action: () => void tree?.refreshDir(dir) });
   // Git 子菜单与文件树菜单一致，收在最下面
   if (repo) {
     next();
@@ -275,7 +273,7 @@ function gitMenuEntries(
     { type: "separator" },
     {
       type: "item",
-      label: "丢弃本地改动并重置到远端…（git reset --hard）",
+      label: "重置到远端…（git reset --hard）",
       action: () => void discardLocalToUpstream(dir),
     },
   );

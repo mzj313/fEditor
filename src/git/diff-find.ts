@@ -6,6 +6,7 @@
 //! 高亮标记、上一个/下一个循环滚动定位。对比视图只读，因此没有替换。
 
 import { el } from "./diff-tab";
+import { makeDialogMovable } from "../ui/dialogs";
 
 const diffHost = document.getElementById("diff-host") as HTMLDivElement;
 
@@ -101,6 +102,8 @@ function ensureDialog(): void {
   card.append(title, row, options, actions);
   backdrop.appendChild(card);
   document.body.appendChild(backdrop);
+  // 与查找替换弹窗一致：标题栏可拖动
+  makeDialogMovable(title, () => card);
 
   // 点遮罩关闭；点卡片内部不关
   backdrop.addEventListener("pointerdown", (event) => {

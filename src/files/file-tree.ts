@@ -20,6 +20,14 @@ interface RootInfo {
 /** 单击复用当前标签，双击新开标签 */
 export type OpenMode = "reuse" | "newTab";
 
+/** 此电脑虚拟根的缓存键：真实路径不可能包含它，不会冲突 */
+const COMPUTER_KEY = "::{computer}";
+
+export interface TreeEntryPlus extends TreeEntry {
+  /** 此电脑视图的返回工作区行等特殊行的标记 */
+  special?: string;
+}
+
 export interface TreeOptions {
   /** 打开文件时回调，由主界面决定复用哪个标签 */
   onOpenFile: (path: string, mode: OpenMode) => void;
@@ -27,6 +35,8 @@ export interface TreeOptions {
   onContextMenu: (entry: TreeEntry | null, event: MouseEvent) => void;
   /** 双击目录时回调，把该目录提升为工作区根 */
   onSetRoot: (path: string) => void;
+  /** 视图状态变化（此电脑切换、换根）后回调，主界面用来同步侧栏显隐与面包屑 */
+  onViewChanged?: () => void;
   /** 根目录或展开状态变化时通知主界面保存会话 */
   onStateChange: () => void;
   onError: (message: string) => void;
@@ -51,6 +61,8 @@ export class FileTree {
   private selection = new Set<string>();
   /** Shift 范围选择的起点 */
   private selectionAnchor: string | null = null;
+  /** 此电脑虚拟根视图：根层显示盘符列表，可展开浏览整个磁盘 */
+  private computerMode = false;
   /** 当前显示顺序（含层级），键盘上下移动只在这份列表里走 */
   private visibleRows: Array<{ entry: TreeEntry; depth: number }> = [];
   private rowByPath = new Map<string, HTMLElement>();
@@ -76,7 +88,29 @@ export class FileTree {
   }
 
   get currentRoot(): string | null {
-    return this.root;
+    // 此电脑视图没有工作区根：外部按「无工作区」处理，菜单、git、搜索都安全跳过
+    return this.computerMode ? null : this.root;
+  }
+
+  /** 是否处于此电脑虚拟根视图 */
+  get isComputerMode(): boolean {
+    return this.computerMode;
+  }
+
+  /** 进入此电脑视图：盘符列表，可展开浏览；原工作区根保留用于返回 */
+  showComputer(): void {
+    this.computerMode = true;
+    this.selection.clear();
+    this.selectionAnchor = null;
+    void this.loadDir(COMPUTER_KEY).then(() => this.render());
+    this.options.onViewChanged?.();
+  }
+
+  /** 回到原来的工作区根（没有工作区时不会出现这个入口） */
+  exitComputer(): void {
+    this.computerMode = false;
+    this.render();
+    this.options.onViewChanged?.();
   }
 
   get currentRootName(): string {
@@ -133,6 +167,8 @@ export class FileTree {
 
   /** 打开文件夹；silent 用于会话恢复，目录已不存在时不弹窗打扰用户 */
   async setRoot(path: string, silent = false): Promise<boolean> {
+    // 任何外部打开目录的动作都会退出此电脑视图
+    this.computerMode = false;
     try {
       const info = await invoke<RootInfo>("set_root", { path });
       this.root = info.path;
@@ -146,6 +182,7 @@ export class FileTree {
       this.selectionAnchor = null;
       await this.loadDir(info.path);
       this.render();
+      this.options.onViewChanged?.();
       this.options.onStateChange();
       loadGitStatus(info.path);
       return true;
@@ -170,6 +207,13 @@ export class FileTree {
 
   /** 重新读取根目录与已展开目录，用于外部新增/删除文件后手动刷新 */
   async refresh(): Promise<void> {
+    if (this.computerMode) {
+      // 此电脑视图：重取盘符列表与已展开盘符的内容
+      this.cache.clear();
+      await Promise.all([COMPUTER_KEY, ...this.expanded].map((dir) => this.loadDir(dir)));
+      this.render();
+      return;
+    }
     const root = this.root;
     if (!root) return;
     this.cache.clear();
@@ -187,6 +231,15 @@ export class FileTree {
     await Promise.all(alive.filter((dir): dir is string => dir !== null).map((dir) => this.loadDir(dir)));
     this.render();
     loadGitStatus(root);
+  }
+
+  /** 刷新指定目录：重读该层子项；文件树目录行、面包屑、快速访问的右键「刷新」都走这里 */
+  async refreshDir(path: string): Promise<void> {
+    this.cache.delete(path);
+    await this.loadDir(path);
+    this.render();
+    // 刷的是当前工作区根时，顺带重读 git 状态让名字着色保持准确
+    if (this.root && normalizePath(path) === normalizePath(this.root)) loadGitStatus(path);
   }
 
   /** 高亮当前文件并自动展开它的父目录 */
@@ -236,7 +289,24 @@ export class FileTree {
 
     this.loading.add(path);
     try {
-      const entries = await invoke<TreeEntry[]>("read_tree", { path });
+      // 此电脑视图：根层是盘符列表，子目录浏览不受工作区根限制
+      let entries: TreeEntry[];
+      if (path === COMPUTER_KEY) {
+        const drives = await invoke<{ path: string; name: string }[]>("list_drives");
+        entries = drives.map((drive) => ({
+          path: drive.path,
+          name: drive.name,
+          isDir: true,
+          size: 0,
+          modified: 0,
+          drive: true,
+        }));
+      } else {
+        entries = await invoke<TreeEntry[]>(
+          this.computerMode ? "read_dir_global" : "read_tree",
+          { path },
+        );
+      }
       this.cache.set(path, entries);
       return entries;
     } catch (error) {
@@ -406,12 +476,39 @@ export class FileTree {
     this.visibleRows = [];
     this.rowByPath.clear();
     this.focusedRow = null;
+    if (this.computerMode) {
+      this.renderComputer();
+      return;
+    }
     if (!this.root) {
       this.host.replaceChildren();
       return;
     }
     const fragment = document.createDocumentFragment();
     this.appendChildren(fragment, this.root, 0);
+    this.host.replaceChildren(fragment);
+    this.applyFocusClass();
+  }
+
+  /** 此电脑视图：顶部返回行 + 盘符列表（可展开浏览整个磁盘） */
+  private renderComputer(): void {
+    const fragment = document.createDocumentFragment();
+    // 原来有工作区时给一个返回入口；盘符行仍记录进 visibleRows，键盘导航可用
+    if (this.root) {
+      const back = document.createElement("div");
+      back.className = "tree-row tree-computer-back";
+      back.textContent = "← 返回工作区";
+      back.title = this.root;
+      back.addEventListener("click", () => this.exitComputer());
+      fragment.appendChild(back);
+    }
+    const drives = this.cache.get(COMPUTER_KEY) ?? [];
+    for (const drive of drives) {
+      fragment.appendChild(this.buildRow(drive, 0));
+      if (this.expanded.has(drive.path)) {
+        this.appendChildren(fragment, drive.path, 1);
+      }
+    }
     this.host.replaceChildren(fragment);
     this.applyFocusClass();
   }
@@ -431,7 +528,8 @@ export class FileTree {
     const row = document.createElement("div");
     row.className = "tree-row";
     row.style.paddingLeft = `${6 + depth * 12}px`;
-    attachHoverInfo(row, entry);
+    // 盘符/挂载卷行没有大小与时间信息，不挂悬停提示
+    if (!entry.drive) attachHoverInfo(row, entry);
     if (entry.isDir) row.classList.add("dir");
     if (this.selection.has(entry.path)) row.classList.add("selected");
     if (!entry.isDir && normalizePath(entry.path) === normalizePath(this.activePath)) {

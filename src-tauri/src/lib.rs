@@ -541,6 +541,8 @@ pub fn run() {
             fs_service::pick_open_folder,
             fs_service::set_root,
             fs_service::read_tree,
+            fs_service::list_drives,
+            fs_service::read_dir_global,
             fs_service::search_files,
             fs_service::search_content,
             fs_service::inspect_path,

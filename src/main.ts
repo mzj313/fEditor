@@ -127,9 +127,7 @@ const terminalCloseButton = document.getElementById("terminal-close") as HTMLBut
 const terminalHost = document.getElementById("terminal-host") as HTMLDivElement;
 
 // 音频同步 PDF 时自动收起底部终端，把高度让给 PDF
-let syncPdfActive = false;
 window.addEventListener("feditor:sync-pdf-active", () => {
-  syncPdfActive = true;
   if (terminal.visible) terminal.hide();
 });
 
@@ -139,6 +137,8 @@ const tree = new FileTree(document.getElementById("file-tree") as HTMLDivElement
   onContextMenu: (entry, event) => void showTreeMenu(entry, event),
   // 双击目录 = 把该目录设为工作区根，方便在上层/下层之间跳
   onSetRoot: (path) => void changeRoot(path),
+  // 此电脑视图切换、换根后同步侧栏显隐与面包屑
+  onViewChanged: () => syncSidebar(),
   onStateChange: () => scheduleSessionSave(buildSession),
   onError: (text) => void message(text),
 });
@@ -542,13 +542,15 @@ async function boot(): Promise<void> {
   await treeReady;
   // 上次的根目录可能已失效，固定目录仍要能显示：这里统一刷新一次侧栏
   syncSidebar();
+  // 没有工作区时资源管理器默认显示「此电脑」盘符视图，像 Windows 资源管理器一样可先浏览
+  if (!tree.currentRoot) {
+    tree.showComputer();
+    syncSidebar();
+  }
   markStartup("文件树恢复");
 
-  // 集成终端默认打开：有工作区目录就自动展示；不抢焦点，编辑器保持可用。
-  // 启动即处于音频同步 PDF 时保持收起，把高度让给 PDF
-  if (tree.currentRoot && !syncPdfActive) {
-    await terminal.open(tree.currentRoot, false);
-  }
+  // 集成终端默认收起，需要时通过视图菜单、快捷键或 Git 命令类菜单项自动拉起；
+  // terminal.run / open 都会自行打开面板，这里不做启动展示
 
   try {
     await appWindow.onDragDropEvent((event) => {

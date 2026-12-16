@@ -289,6 +289,9 @@ export function newTab(): void {
   tab.savedText = "";
   deps.renderTabs();
   void activate(tab.id);
+  // 新开空白标签时资源管理器切到「此电脑」，像 Windows 资源管理器一样
+  // 可直接从盘符浏览选文件；已在盘符视图则保持不动
+  if (!app.tree.isComputerMode) app.tree.showComputer();
 }
 
 /* ---- 最近关闭的标签 ---- */
