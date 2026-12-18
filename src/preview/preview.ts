@@ -29,6 +29,14 @@ async function createRenderer(): Promise<{ render: (text: string) => string }> {
       }
     },
   });
+  // 给标题标注源码行号：点击目录时可据此把编辑器光标定位到对应标题
+  md.renderer.rules.heading_open = (tokens, idx, options, _env, self) => {
+    const line = tokens[idx].map?.[0];
+    if (typeof line === "number" && line >= 0) {
+      tokens[idx].attrSet("data-source-line", String(line));
+    }
+    return self.renderToken(tokens, idx, options);
+  };
   // 任务列表（- [ ] / - [x]）markdown-it 默认不支持，会把方括号原样输出成「[]」。
   // 这里把列表项开头的复选框语法换成方框符号，保证预览里能看出勾选状态。
   md.core.ruler.after("inline", "task_list", (state) => {

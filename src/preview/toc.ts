@@ -1,5 +1,6 @@
 import { isMarkdown } from "../core/file-kind";
 import { type TabStore } from "../tabs/tabs";
+import type { EditorController } from "../editor/editor";
 
 const previewWrap = document.getElementById("preview-wrap") as HTMLDivElement;
 const previewHost = document.getElementById("preview-host") as HTMLDivElement;
@@ -17,14 +18,16 @@ export interface TocItem {
 /** 目录是否被手动隐藏；与"当前是否在预览"分开判断 */
 let tocCollapsed = localStorage.getItem("fEditor.tocCollapsed") === "1";
 let store: TabStore | null = null;
+let editor: EditorController | null = null;
 
 /** docx 目录数据：仅在渲染完成后由 binary-preview 填充，owner 用于校验归属标签 */
 let docxTocItems: TocItem[] = [];
 let docxTocOwner = "";
 
 /** 依赖在 main.ts 里创建完成后注入，避免模块间循环 import */
-export function initToc(deps: { store: TabStore }): void {
+export function initToc(deps: { store: TabStore; editor: EditorController }): void {
   store = deps.store;
+  editor = deps.editor;
 }
 
 /** 目录服务于 Markdown 预览与 Word 预览，其余类型没有标题结构 */
@@ -70,10 +73,17 @@ export function buildToc(): void {
     seen.set(base, count + 1);
     heading.id = count > 0 ? `${base}-${count}` : base;
 
+    const sourceLine = Number(heading.dataset.sourceLine);
     return {
       level: Number(heading.tagName.slice(1)),
       text: text || "（无标题）",
-      onClick: () => heading.scrollIntoView({ block: "start", behavior: "smooth" }),
+      onClick: () => {
+        heading.scrollIntoView({ block: "start", behavior: "smooth" });
+        // 分栏时把编辑器光标同步到对应标题行，点目录两侧一起定位
+        if (store?.active?.split && Number.isFinite(sourceLine) && sourceLine >= 0) {
+          editor?.gotoLine(sourceLine + 1);
+        }
+      },
     };
   });
   renderTocDom(items);

@@ -261,7 +261,9 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
   hideLargeBar();
   // 预览型标签先切到预览面板占位，避免渲染完成前编辑器原文先闪现
   const willPreview = !tab.binary && tab.preview && isPreviewable(tab.title);
-  if (willPreview) stagePreviewPanel();
+  // 分栏预览需要编辑器同时可见，不能先切换到整页预览占位
+  const splitPreview = willPreview && Boolean(tab.split) && isMarkdown(tab.title);
+  if (willPreview && !splitPreview) stagePreviewPanel();
 
   // Git 对比标签不承载编辑器内容：给一个只读空状态占住 editor，
   // 防止隐藏起来的上一个文档还被快捷键改到
@@ -369,7 +371,7 @@ async function activateNow(id: string, focus: boolean, followFolder: boolean): P
   requestAnimationFrame(() => {
     editor.setScrollTop(tab.scrollTop);
   });
-  if (focus && !tab.preview) editor.focus();
+  if (focus && (!tab.preview || tab.split)) editor.focus();
   // 切换标签时让文件树跟随：先确保工作区覆盖当前文件，再定位高亮
   if (followFolder) {
     await followTabFolder(tab);

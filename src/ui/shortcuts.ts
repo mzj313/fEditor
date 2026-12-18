@@ -19,6 +19,7 @@ const BASE_SHORTCUTS: Record<string, string> = {
   "view.tree": "Ctrl+Shift+E",
   "view.terminal": "Ctrl+T",
   "view.preview": "Ctrl+E",
+  "view.splitPreview": "Ctrl+Alt+E",
   "view.toc": "Ctrl+Shift+M",
   "view.maximize": "Ctrl+Alt+M",
   // Ctrl+= / Ctrl+- / Ctrl+0 已被界面缩放占用，预览字号让到 Ctrl+Alt 组合上
@@ -58,6 +59,7 @@ const BASE_LABELS: Record<string, string> = {
   "view.tree": "资源管理器",
   "view.terminal": "集成终端",
   "view.preview": "切换预览",
+  "view.splitPreview": "分栏预览",
   "view.toc": "文档目录",
   "view.maximize": "最大化编辑区",
   "view.previewFontUp": "预览字号放大",

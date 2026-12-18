@@ -11,7 +11,7 @@ import { openWholeFileSearch } from "../editor/find-dialog";
 import { openDiffFind } from "../git/diff-find";
 import { toggleToc } from "../preview/toc";
 import { openSettingsDialog } from "../app/settings";
-import { printActiveMarkdown, togglePreview } from "../preview/preview-panel";
+import { printActiveMarkdown, togglePreview, toggleSplitPreview } from "../preview/preview-panel";
 import { saveTab } from "../tabs/tab-save";
 import { cycleTab } from "../tabs/tab-lifecycle";
 import {
@@ -453,6 +453,9 @@ export async function handleMenuAction(action: string): Promise<void> {
       break;
     case "view.preview":
       await togglePreview();
+      break;
+    case "view.splitPreview":
+      await toggleSplitPreview();
       break;
     case "settings.open":
       openSettingsDialog();

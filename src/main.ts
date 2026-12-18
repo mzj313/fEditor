@@ -38,7 +38,7 @@ import {
   setQuickAccessCollapsed,
   setSearchVisible,
 } from "./app/session-state";
-import { initPreviewPanel, refreshBinaryView } from "./preview/preview-panel";
+import { initPreviewPanel, notifyMarkdownEdit, refreshBinaryView } from "./preview/preview-panel";
 import { initLargeFile } from "./files/large-file";
 import { warmMarkdownRenderer } from "./preview/preview";
 import { initPreviewTranslate } from "./editor/translate-tooltip";
@@ -105,6 +105,8 @@ const editor = new EditorController(editorHost, {
       tab.dirty = editor.state.doc.toString() !== tab.savedText;
     }
     updateStatus();
+    // 分栏预览时把编辑内容同步到右侧预览
+    notifyMarkdownEdit();
     scheduleSessionSave(buildSession);
     scheduleAutoSave();
   },
@@ -116,7 +118,7 @@ const editor = new EditorController(editorHost, {
 
 // 状态栏与目录模块依赖以上对象，注入后其内部函数即可直接使用
 initStatusBar({ store, editor, appWindow });
-initToc({ store });
+initToc({ store, editor });
 
 const terminal = new TerminalPanel(
   document.getElementById("terminal-panel") as HTMLDivElement,

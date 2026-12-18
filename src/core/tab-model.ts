@@ -45,6 +45,8 @@ export interface Tab {
   /** 预览面板的滚动位置：切换标签与关闭后重开时恢复 */
   previewScrollTop: number;
   preview: boolean;
+  /** Markdown 分栏预览：左侧编辑、右侧实时预览；仅对 Markdown 生效 */
+  split?: boolean;
   error: string | null;
   langApplied: boolean;
   pendingCursor: number | null;

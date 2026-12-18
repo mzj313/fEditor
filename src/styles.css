@@ -963,6 +963,65 @@ body.resizing-y {
   min-height: 0;
 }
 
+/* Markdown 分栏预览：左侧编辑、右侧预览，底部终端/插件仍横跨整行 */
+#main.split-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+#main.split-preview #editor-host {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+/* 编辑区与预览区之间的拖动条：默认隐藏，只在分栏时出现 */
+#split-resizer {
+  display: none;
+  grid-column: 2;
+  grid-row: 1;
+  border-left: 1px solid var(--border);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+#main.split-preview #split-resizer {
+  display: block;
+}
+
+#main.split-preview #split-resizer:hover,
+body.resizing-x #split-resizer {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+#main.split-preview #preview-wrap {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+}
+
+#main.split-preview #plugin-panel,
+#main.split-preview #terminal-panel {
+  grid-column: 1 / -1;
+}
+
+/* 最大化与分栏互斥：终端/插件最大化或编辑区最大化时退回单列布局 */
+#main.split-preview.terminal-maximized,
+#main.split-preview.plugin-maximized,
+body.editor-maximized #main.split-preview {
+  display: flex;
+  flex-direction: column;
+}
+
+body.editor-maximized #main.split-preview #preview-wrap,
+#main.split-preview.terminal-maximized #split-resizer,
+#main.split-preview.plugin-maximized #split-resizer,
+body.editor-maximized #split-resizer {
+  display: none;
+}
+
 /* 文档目录独立在窗口左侧：预览时出现，可隐藏、可拖动调宽 */
 #preview-toc {
   flex: 0 0 var(--toc-width);

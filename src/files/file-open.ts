@@ -278,6 +278,7 @@ function replaceTabFile(tab: Tab, payload: FilePayload): void {
   tab.scrollTop = 0;
   tab.pendingCursor = null;
   tab.preview = false;
+  tab.split = false;
   defaultPreview(tab);
 }
 
@@ -473,6 +474,7 @@ export function ensureEditMode(): boolean {
   }
   if (tab.preview) {
     tab.preview = false;
+    tab.split = false;
     hidePreview();
     updateStatus();
   }

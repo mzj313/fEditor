@@ -258,6 +258,13 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 true,
                 Some("CmdOrCtrl+E"),
             )?,
+            &MenuItem::with_id(
+                app,
+                "view.splitPreview",
+                "分栏预览（编辑 + 预览）",
+                true,
+                Some("CmdOrCtrl+Alt+E"),
+            )?,
             &PredefinedMenuItem::separator(app)?,
             &MenuItem::with_id(
                 app,

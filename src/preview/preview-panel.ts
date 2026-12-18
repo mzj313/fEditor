@@ -26,6 +26,8 @@ const previewHost = document.getElementById("preview-host") as HTMLDivElement;
 const binaryWrap = document.getElementById("binary-wrap") as HTMLDivElement;
 const binaryHost = document.getElementById("binary-host") as HTMLDivElement;
 const binaryToolbar = document.getElementById("binary-toolbar") as HTMLDivElement;
+const mainEl = document.getElementById("main") as HTMLDivElement;
+const splitResizer = document.getElementById("split-resizer") as HTMLDivElement;
 
 let store: TabStore | null = null;
 let editor: EditorController | null = null;
@@ -85,7 +87,75 @@ export function restorePreviewScroll(top: number): void {
   });
 }
 
+/** 分栏左右比例：拖动中间分隔条后记住，重启沿用 */
+let splitRatio = Number(localStorage.getItem("fEditor.splitRatio") ?? "0.5");
+if (!Number.isFinite(splitRatio)) splitRatio = 0.5;
+splitRatio = Math.min(0.8, Math.max(0.2, splitRatio));
+
+function applySplitRatio(): void {
+  mainEl.style.gridTemplateColumns =
+    `minmax(0, ${splitRatio.toFixed(3)}fr) 5px minmax(0, ${(1 - splitRatio).toFixed(3)}fr)`;
+}
+
+/** 拖动分栏分隔条：按主区域宽度换算比例，限制在 20%–80% */
+function bindSplitResizer(): void {
+  splitResizer.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !mainEl.classList.contains("split-preview")) return;
+    event.preventDefault();
+    splitResizer.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing", "resizing-x");
+    const rect = mainEl.getBoundingClientRect();
+    const usable = Math.max(1, rect.width - splitResizer.offsetWidth);
+
+    const onMove = (moveEvent: PointerEvent): void => {
+      splitRatio = Math.min(0.8, Math.max(0.2, (moveEvent.clientX - rect.left) / usable));
+      applySplitRatio();
+      editor?.view.requestMeasure();
+    };
+    const finish = (): void => {
+      splitResizer.removeEventListener("pointermove", onMove);
+      splitResizer.removeEventListener("pointerup", finish);
+      splitResizer.removeEventListener("pointercancel", finish);
+      document.body.classList.remove("resizing", "resizing-x");
+      localStorage.setItem("fEditor.splitRatio", String(splitRatio));
+      editor?.view.requestMeasure();
+    };
+
+    splitResizer.addEventListener("pointermove", onMove);
+    splitResizer.addEventListener("pointerup", finish);
+    splitResizer.addEventListener("pointercancel", finish);
+  });
+
+  // 双击恢复左右各半
+  splitResizer.addEventListener("dblclick", () => {
+    splitRatio = 0.5;
+    applySplitRatio();
+    localStorage.setItem("fEditor.splitRatio", "0.5");
+    editor?.view.requestMeasure();
+  });
+}
+
+bindSplitResizer();
+
+/** 预览布局：分栏时左侧编辑器、右侧预览；否则由整页预览占满 */
+function applyPreviewLayout(tab: Tab): void {
+  const split = Boolean(tab.split) && isMarkdown(tab.title);
+  previewWrap.hidden = false;
+  editorHost.hidden = !split;
+  splitResizer.hidden = !split;
+  mainEl.classList.toggle("split-preview", split);
+  if (split) {
+    applySplitRatio();
+    editor?.view.requestMeasure();
+  } else {
+    mainEl.style.gridTemplateColumns = "";
+  }
+}
+
 export function hidePreview(): void {
+  mainEl.classList.remove("split-preview");
+  mainEl.style.gridTemplateColumns = "";
+  splitResizer.hidden = true;
   previewWrap.hidden = true;
   editorHost.hidden = false;
   // 面板已隐藏，恢复「允许记录滚动」的状态，避免下次预览无法记忆位置
@@ -259,8 +329,7 @@ export async function showPreview(tab: Tab): Promise<void> {
   ) {
     previewHost.innerHTML = tab.previewCacheHtml;
     buildToc();
-    previewWrap.hidden = false;
-    editorHost.hidden = true;
+    applyPreviewLayout(tab);
     syncTocVisibility();
     updateStatus();
     return;
@@ -292,8 +361,7 @@ export async function showPreview(tab: Tab): Promise<void> {
     tab.previewCachePath = undefined;
   }
   buildToc();
-  previewWrap.hidden = false;
-  editorHost.hidden = true;
+  applyPreviewLayout(tab);
   // markdown 分支也要同步目录显隐，否则左侧目录永远不会出现
   syncTocVisibility();
   updateStatus();
@@ -390,6 +458,15 @@ export async function togglePreview(): Promise<void> {
   if (!store || !editor) return;
   const tab = store.active;
   if (!tab || tab.large || !isPreviewable(tab.title)) return;
+  // 分栏状态下按预览快捷键直接回到纯编辑
+  if (tab.split) {
+    tab.split = false;
+    tab.preview = false;
+    hidePreview();
+    editor.focus();
+    updateStatus();
+    return;
+  }
   tab.preview = !tab.preview;
   if (tab.preview) {
     await showPreview(tab);
@@ -398,6 +475,62 @@ export async function togglePreview(): Promise<void> {
     editor.focus();
   }
   updateStatus();
+}
+
+/** 切换 Markdown 分栏预览：左侧编辑、右侧实时预览 */
+export async function toggleSplitPreview(): Promise<void> {
+  if (!store || !editor) return;
+  const tab = store.active;
+  if (!tab || tab.large || tab.binary || tab.diff) return;
+  if (!isMarkdown(tab.title)) {
+    showTransientStatus("分栏预览仅支持 Markdown");
+    return;
+  }
+  if (tab.split) {
+    tab.split = false;
+    tab.preview = false;
+    hidePreview();
+    editor.focus();
+  } else {
+    tab.split = true;
+    tab.preview = true;
+    await showPreview(tab);
+    editor.focus();
+  }
+  updateStatus();
+}
+
+let liveTimer = 0;
+let liveBusy = false;
+let liveQueued = false;
+
+/** 编辑器每次修改时调用：分栏模式下防抖刷新右侧预览 */
+export function notifyMarkdownEdit(): void {
+  const tab = store?.active;
+  if (!tab || !tab.split || !tab.preview || !isMarkdown(tab.title)) return;
+  window.clearTimeout(liveTimer);
+  liveTimer = window.setTimeout(() => void renderLivePreview(tab), 280);
+}
+
+async function renderLivePreview(tab: Tab): Promise<void> {
+  if (!store || store.activeId !== tab.id || !tab.split || !tab.preview) return;
+  // 上一轮还没渲染完时只记一个待办，避免多次渲染互相覆盖
+  if (liveBusy) {
+    liveQueued = true;
+    return;
+  }
+  liveBusy = true;
+  const top = previewHost.scrollTop;
+  try {
+    await showPreview(tab);
+    if (store.activeId === tab.id && tab.split) previewHost.scrollTop = top;
+  } finally {
+    liveBusy = false;
+    if (liveQueued) {
+      liveQueued = false;
+      liveTimer = window.setTimeout(() => void renderLivePreview(tab), 280);
+    }
+  }
 }
 
 // btoa 只接受 Latin-1，直接传中文会报错，因此先按字节拼成二进制字符串
