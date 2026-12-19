@@ -25,6 +25,7 @@ import {
 import { showRecentPopover } from "../files/recent-popover";
 import { focusContentSearch } from "./sidebar";
 import { openPluginByMenuId } from "../plugins/host";
+import { captureScreenshot } from "../tools/screenshot";
 import { comboFromEvent, DEFAULT_SHORTCUTS, getShortcut } from "./shortcuts";
 import { isJson, isToml, isYaml } from "../core/file-kind";
 import { exitEditorMaximize, toggleEditorMaximize } from "./maximize";
@@ -355,6 +356,12 @@ async function showAbout(): Promise<void> {
 }
 
 export async function handleMenuAction(action: string): Promise<void> {
+  // 截图是一次性动作，不需要打开工具面板
+  if (action === "tools.screenshot") {
+    await captureScreenshot();
+    return;
+  }
+
   // 插件自己声明菜单 id：命中即由插件宿主打开，主程序不需要逐个维护 case
   if (openPluginByMenuId(action)) return;
 

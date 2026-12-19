@@ -25,6 +25,9 @@ regex = "1"
 encoding_rs = "0.8"
 chardetng = "0.1"
 tempfile = "3"
+# 区域截图：读写系统剪贴板图片，并把 PNG 编码/解码
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png"] }
 portable-pty = "0.9.0"
 flate2 = "1"
 # 在线翻译回退用；Windows 上走系统 schannel，无额外证书依赖
@@ -38,7 +41,7 @@ tar = "0.4"
 clipboard-win = "5.4.3"
 # 只用到 Interface 转换：把 WebView2 的 Settings 升到 Settings5 打开触控板捏合缩放
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_DataExchange"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"

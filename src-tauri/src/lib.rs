@@ -8,6 +8,7 @@ mod fs_service;
 mod http_client;
 mod media;
 mod print_service;
+mod screenshot;
 mod session;
 mod shell_integration;
 mod speech;
@@ -347,6 +348,14 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 true,
                 Some("CmdOrCtrl+Shift+I"),
             )?,
+            &PredefinedMenuItem::separator(app)?,
+            &MenuItem::with_id(
+                app,
+                "tools.screenshot",
+                "区域截图…",
+                true,
+                Some("CmdOrCtrl+Alt+S"),
+            )?,
         ],
     )?;
 
@@ -584,6 +593,7 @@ pub fn run() {
             updater::update_restart,
             updater::open_release_page,
             speech::speak_word,
+            screenshot::capture_screenshot,
         ])
         .build(tauri::generate_context!())
         .expect("error while building fEditor");
