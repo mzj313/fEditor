@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use image::RgbaImage;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, State, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "capture";
 
@@ -124,7 +124,7 @@ fn close_and_restore(app: &AppHandle) {
         let _ = window.close();
     }
     let was_focused = if let Some(state) = app.try_state::<CaptureState>() {
-        let mut entry = state
+        let entry = state
             .main_was_focused
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
