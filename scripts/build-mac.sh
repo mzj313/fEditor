@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS 打包入口：只构建 release 应用并生成 DMG。
+# macOS 打包入口：构建 release 应用、按需签名并生成 DMG。
 # 不安装到 /Applications，也不修改默认打开方式等系统设置。
 set -euo pipefail
 
@@ -13,7 +13,7 @@ APP="src-tauri/target/release/bundle/macos/${BRAND}.app"
 OUT="dist-build"
 DMG="${OUT}/${BRAND}-${VERSION}.dmg"
 
-echo "[1/2] 构建 release 应用 ..."
+echo "[1/3] 构建 release 应用 ..."
 pnpm tauri build --bundles app
 
 if [ ! -d "$APP" ]; then
@@ -21,7 +21,31 @@ if [ ! -d "$APP" ]; then
   exit 1
 fi
 
-echo "[2/2] 生成 DMG ..."
+# 稳定签名：ad-hoc 签名的 TCC 授权按 cdhash 记录，每次重新打包都会让
+# 屏幕录制权限失效并重新弹窗；换成固定证书后授权才能跨构建保留。
+SIGN_IDENTITY="${FEDITOR_SIGN_IDENTITY:-}"
+if [ -z "$SIGN_IDENTITY" ]; then
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null |
+    awk -F'"' '/fEditor/ { print $2; exit }')"
+fi
+
+if [ -n "$SIGN_IDENTITY" ]; then
+  echo "[2/3] 使用证书签名：${SIGN_IDENTITY}"
+  if ! codesign --force --deep --sign "$SIGN_IDENTITY" "$APP"; then
+    echo "签名失败：请确认证书有效，或用 FEDITOR_SIGN_IDENTITY 指定其他证书。" >&2
+    exit 1
+  fi
+  codesign --verify --deep --strict "$APP"
+  echo "      签名校验通过"
+else
+  echo "[2/3] 未找到 fEditor 代码签名证书，继续使用 ad-hoc 签名"
+  echo "      注意：每次重新打包后 macOS 会重新询问录屏权限。"
+  echo "      可在「钥匙串访问 → 证书助理 → 创建证书」创建一个"
+  echo "      名为 fEditor Local Signing 的「代码签名」自签名证书，"
+  echo "      之后的构建会自动用它签名。"
+fi
+
+echo "[3/3] 生成 DMG ..."
 mkdir -p "$OUT"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
