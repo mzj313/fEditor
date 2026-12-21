@@ -13,10 +13,11 @@ export default defineConfig({
     // 保留旧 hash 文件会让产物从 8 MB 一路涨到几十 MB
     emptyOutDir: true,
     rollupOptions: {
-      // 桌面歌词是独立窗口页面，需要单独作为入口打包
+      // 桌面歌词与截图圈选是独立窗口页面，需要单独作为入口打包
       input: {
         main: "index.html",
         "desktop-lyrics": "src/pages/desktop-lyrics.html",
+        capture: "src/pages/capture.html",
       },
     },
   },

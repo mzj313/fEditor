@@ -440,6 +440,10 @@ async function boot(): Promise<void> {
     await listen("open-paths-available", () => {
       void drainPendingOpenPaths();
     });
+    // 全局快捷键截图（应用不在前台触发）的完成提示走事件回来
+    await listen<string>("screenshot-result", (event) => {
+      showTransientStatus(event.payload);
+    });
   } catch (error) {
     console.warn("注册菜单事件失败", error);
   }

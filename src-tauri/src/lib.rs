@@ -8,6 +8,7 @@ mod fs_service;
 mod http_client;
 mod media;
 mod print_service;
+mod screen_capture;
 mod screenshot;
 mod session;
 mod shell_integration;
@@ -484,6 +485,18 @@ pub fn run() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        // 全局截图快捷键：fEditor 不在前台时按 Ctrl+Alt+S 也能截图，
+        // 直接进入自绘圈选；快捷键被占用时静默降级为仅应用内生效
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(screen_capture::begin_capture(app));
+                    }
+                })
+                .build(),
+        )
         // 只恢复位置、大小和最大化状态：可见性由前端控制，
         // 一旦被插件恢复成可见，就会出现首帧白屏
         .plugin(
@@ -499,10 +512,21 @@ pub fn run() {
         .manage(fs_service::AppState::default())
         .manage(terminal::TerminalState::default())
         .manage(print_service::PrintState::default())
+        .manage(screen_capture::CaptureState::default())
         .manage(PendingOpenPaths::default())
         .setup(|app| {
             setup_menu(app)?;
             enable_pinch_zoom(app);
+            // 注册全局截图快捷键；被输入法等占用时注册失败，退回仅应用内快捷键
+            use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
+            match "ctrl+alt+s".parse::<Shortcut>() {
+                Ok(shortcut) => {
+                    if let Err(error) = app.global_shortcut().register(shortcut) {
+                        eprintln!("全局截图快捷键注册失败（可能被其他程序占用）：{error}");
+                    }
+                }
+                Err(error) => eprintln!("全局截图快捷键解析失败：{error}"),
+            }
             // 窗口初始隐藏，由前端在首帧渲染后显示；万一前端脚本加载失败，
             // 这里做兜底，避免程序只剩一个看不见的进程
             let handle = app.handle().clone();
@@ -593,7 +617,10 @@ pub fn run() {
             updater::update_restart,
             updater::open_release_page,
             speech::speak_word,
-            screenshot::capture_screenshot,
+            screen_capture::start_capture,
+            screen_capture::capture_image_path,
+            screen_capture::finish_capture,
+            screen_capture::cancel_capture,
         ])
         .build(tauri::generate_context!())
         .expect("error while building fEditor");

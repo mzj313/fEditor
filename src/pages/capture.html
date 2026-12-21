@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>截图</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+        user-select: none;
+        cursor: crosshair;
+      }
+
+      /* 整屏原图铺满窗口，作为圈选底图 */
+      #shot {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        object-fit: fill;
+      }
+
+      #mask {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+      }
+
+      /* 顶部操作提示：几秒后淡出 */
+      #tip {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 6px 14px;
+        border-radius: 999px;
+        background: rgba(20, 20, 20, 0.78);
+        color: #f2f2f2;
+        font: 12px/1.6 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+        z-index: 30;
+      }
+
+      #tip.hidden {
+        opacity: 0;
+      }
+
+      /* 选区尺寸标签 */
+      #size-label {
+        position: fixed;
+        display: none;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: rgba(20, 20, 20, 0.85);
+        color: #7cf29c;
+        font: 12px/1.5 Consolas, monospace;
+        pointer-events: none;
+        z-index: 20;
+        white-space: nowrap;
+      }
+
+      /* 选区右下角的操作按钮 */
+      #toolbar {
+        position: fixed;
+        display: none;
+        gap: 8px;
+        z-index: 20;
+      }
+
+      #toolbar button {
+        padding: 5px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 6px;
+        background: rgba(24, 24, 24, 0.92);
+        color: #e8e8e8;
+        font: 12px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+        cursor: pointer;
+      }
+
+      #toolbar button:hover {
+        background: rgba(70, 130, 240, 0.9);
+        border-color: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <img id="shot" alt="" />
+    <canvas id="mask"></canvas>
+    <div id="tip">拖拽圈选区域 · Enter 或双击复制 · Esc 取消</div>
+    <div id="size-label"></div>
+    <div id="toolbar">
+      <button id="ok" title="复制到剪贴板（Enter）">✔ 复制</button>
+      <button id="cancel" title="取消（Esc）">✕ 取消</button>
+    </div>
+    <script type="module" src="/src/ui/capture-view.ts"></script>
+  </body>
+</html>
