@@ -568,38 +568,42 @@ async function boot(): Promise<void> {
     console.warn("注册拖拽事件失败", error);
   }
 
-  try {
-    await appWindow.onCloseRequested(async (event) => {
-      // Tauri 收到关闭请求后会交给前端处理：这里不 destroy，窗口就不会关，
-      // 所以后续任何一步失败都必须还能走到 destroy，否则点 × 会毫无反应
-      event.preventDefault();
-      try {
-        const dirtyTabs = store.tabs.filter((tab) => tab.dirty);
-        if (dirtyTabs.length > 0) {
-          const choice = await ask(`有 ${dirtyTabs.length} 个标签未保存，确定退出吗？`, [
-            { label: "保存全部", value: "save", primary: true },
-            { label: "不保存退出", value: "discard" },
-            { label: "取消", value: "cancel" },
-          ]);
-          if (choice === "cancel") return;
-          if (choice === "save") {
-            for (const tab of dirtyTabs) {
-              const saved = await saveTab(tab);
-              if (!saved) return;
-            }
+  // 主窗口关闭已由 Rust 改成隐藏到托盘；真正退出（托盘菜单 / Cmd+Q）在这里统一确认
+  let quitPrompting = false;
+  const confirmQuit = async (): Promise<void> => {
+    if (quitPrompting) return;
+    quitPrompting = true;
+    try {
+      const dirtyTabs = store.tabs.filter((tab) => tab.dirty);
+      if (dirtyTabs.length > 0) {
+        const choice = await ask(`有 ${dirtyTabs.length} 个标签未保存，确定退出吗？`, [
+          { label: "保存全部", value: "save", primary: true },
+          { label: "不保存退出", value: "discard" },
+          { label: "取消", value: "cancel" },
+        ]);
+        if (choice === "cancel") return;
+        if (choice === "save") {
+          for (const tab of dirtyTabs) {
+            const saved = await saveTab(tab);
+            if (!saved) return;
           }
         }
-      } catch (error) {
-        // 弹窗或保存流程自身出错时不再拦着关闭，避免窗口卡死
-        console.error("关闭前确认流程失败", error);
       }
       await flushSession(buildSession).catch((error) => console.error("保存会话失败", error));
       // 先结束终端进程再退出，否则 PTY 子进程会残留
       await terminal.close().catch((error) => console.error("关闭终端失败", error));
-      await appWindow.destroy();
-    });
+      await invoke("quit_app");
+    } catch (error) {
+      console.error("退出确认流程失败", error);
+    } finally {
+      quitPrompting = false;
+    }
+  };
+
+  try {
+    await listen("app-quit-requested", () => void confirmQuit());
   } catch (error) {
-    console.warn("注册关闭事件失败", error);
+    console.warn("注册退出事件失败", error);
   }
 
   window.addEventListener("beforeunload", () => {

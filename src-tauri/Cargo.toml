@@ -13,7 +13,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-dialog = "2"
 # 全局快捷键：应用不在前台时也能按 Ctrl+Alt+S 触发截图
 tauri-plugin-global-shortcut = "2"

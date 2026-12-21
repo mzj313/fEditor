@@ -16,7 +16,10 @@ mod speech;
 mod terminal;
 mod updater;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
 /// 任务栏按 AppUserModelID 归组。启动器与本程序使用同一个 ID，
@@ -461,6 +464,72 @@ fn queue_open_paths(app: &tauri::AppHandle, args: Vec<String>) {
     }
 }
 
+/// 是否正在真正退出：用来区分「关闭到托盘」和「退出应用」
+static QUITTING: AtomicBool = AtomicBool::new(false);
+
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// 托盘图标与菜单：关闭主窗口后从这里恢复或真正退出
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    let show = MenuItem::with_id(app, "tray.show", "显示主界面", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "tray.quit", "退出 fEditor", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show, &PredefinedMenuItem::separator(app)?, &quit])?;
+
+    let mut builder = TrayIconBuilder::with_id("main-tray")
+        .tooltip("fEditor")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id().as_ref() {
+            "tray.show" => show_main_window(app),
+            "tray.quit" => request_quit(app),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            // 左键单击托盘图标直接唤回窗口，右键才弹出菜单
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_main_window(tray.app_handle());
+            }
+        });
+
+    #[cfg(target_os = "macos")]
+    {
+        // 菜单栏用文字，避免彩色应用图标在深色菜单栏里显得突兀
+        builder = builder.title("fEditor");
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        if let Some(icon) = app.default_window_icon() {
+            builder = builder.icon(icon.clone());
+        }
+    }
+
+    builder.build(app)?;
+    Ok(())
+}
+
+/// 请求退出：先交给前端确认未保存内容，确认后再真正结束进程
+fn request_quit(app: &tauri::AppHandle) {
+    show_main_window(app);
+    let _ = app.emit("app-quit-requested", ());
+}
+
+#[tauri::command]
+fn quit_app(app: tauri::AppHandle) {
+    QUITTING.store(true, Ordering::SeqCst);
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     hide_system_edit_menu_extras();
@@ -516,6 +585,7 @@ pub fn run() {
         .manage(PendingOpenPaths::default())
         .setup(|app| {
             setup_menu(app)?;
+            setup_tray(app)?;
             enable_pinch_zoom(app);
             // 注册全局截图快捷键；被输入法等占用时注册失败，退回仅应用内快捷键
             use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
@@ -543,10 +613,13 @@ pub fn run() {
         .on_menu_event(|app, event| {
             let _ = app.emit("menu-action", event.id().as_ref().to_string());
         })
-        // 主窗口销毁后直接退出：桌面歌词等附属窗口不应让进程继续留在后台
+        // 点关闭只收进托盘，进程继续在后台；真正退出走托盘菜单或 Cmd+Q
         .on_window_event(|window, event| {
-            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
-                window.app_handle().exit(0);
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -621,19 +694,32 @@ pub fn run() {
             screen_capture::capture_image_path,
             screen_capture::finish_capture,
             screen_capture::cancel_capture,
+            quit_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building fEditor");
 
     app.run(|app_handle, event| {
         #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Opened { urls } = event {
-            let args = urls
-                .iter()
-                .filter_map(|url| url.to_file_path().ok())
-                .map(|path| path.to_string_lossy().into_owned())
-                .collect();
-            queue_open_paths(app_handle, args);
+        match event {
+            tauri::RunEvent::Opened { urls } => {
+                let args = urls
+                    .iter()
+                    .filter_map(|url| url.to_file_path().ok())
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .collect();
+                queue_open_paths(app_handle, args);
+            }
+            // 点 Dock 图标时把隐藏到托盘的主窗口重新显示出来
+            tauri::RunEvent::Reopen { .. } => show_main_window(app_handle),
+            // Cmd+Q 等用户发起的退出先交给前端确认，确认后再由 quit_app 真正退出
+            tauri::RunEvent::ExitRequested { code: None, api, .. } => {
+                if !QUITTING.load(Ordering::SeqCst) {
+                    api.prevent_exit();
+                    request_quit(app_handle);
+                }
+            }
+            _ => {}
         }
         #[cfg(not(target_os = "macos"))]
         let _ = (app_handle, event);
