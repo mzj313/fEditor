@@ -694,6 +694,7 @@ pub fn run() {
             screen_capture::capture_image_path,
             screen_capture::finish_capture,
             screen_capture::cancel_capture,
+            screen_capture::open_screen_recording_settings,
             quit_app,
         ])
         .build(tauri::generate_context!())

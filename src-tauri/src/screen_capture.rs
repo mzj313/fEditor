@@ -11,6 +11,14 @@ use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWi
 
 const LABEL: &str = "capture";
 
+// 屏幕录制权限检查。macOS 上未授权时只让截图不可用，其他功能不受影响
+#[cfg(target_os = "macos")]
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGPreflightScreenCaptureAccess() -> bool;
+    fn CGRequestScreenCaptureAccess() -> bool;
+}
+
 /// 临时整屏截图路径：圈选完成后按坐标从原图裁剪
 static TEMP_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
 
@@ -150,7 +158,12 @@ fn close_and_restore(app: &AppHandle) {
 /// 应用内菜单与全局快捷键的统一入口：抓屏并打开圈选窗口
 pub async fn begin_capture(app: AppHandle) {
     match run_begin(&app).await {
-        Ok(()) => return,
+        Ok(()) => {}
+        // 全局快捷键路径没有弹窗，只在状态栏提示，其他功能照常使用
+        Err(text) if text == "SCREEN_RECORDING_DENIED" => {
+            close_and_restore(&app);
+            let _ = app.emit("screenshot-result", "截图需要「屏幕录制」权限，其他功能不受影响");
+        }
         Err(text) => {
             // 失败也要恢复主窗口，不能让应用凭空消失
             close_and_restore(&app);
@@ -160,6 +173,12 @@ pub async fn begin_capture(app: AppHandle) {
 }
 
 async fn run_begin(app: &AppHandle) -> Result<(), String> {
+    // 没有录屏权限时直接返回：不隐藏主窗口、不调用系统抓屏，避免触发系统弹窗
+    #[cfg(target_os = "macos")]
+    if !unsafe { CGPreflightScreenCaptureAccess() } {
+        return Err("SCREEN_RECORDING_DENIED".into());
+    }
+
     let window = app.get_webview_window("main");
     if let Some(state) = app.try_state::<CaptureState>() {
         if let Ok(mut entry) = state.main_was_focused.lock() {
@@ -307,6 +326,36 @@ pub async fn cancel_capture(app: AppHandle) -> Result<(), String> {
 /// 应用内菜单触发的入口（与全局快捷键走同一条链路）
 #[tauri::command]
 pub async fn start_capture(app: AppHandle) -> Result<(), String> {
-    begin_capture(app).await;
-    Ok(())
+    match run_begin(&app).await {
+        Ok(()) => Ok(()),
+        // 菜单入口把权限缺失返回给前端，由前端弹「去授权」提示
+        Err(text) if text == "SCREEN_RECORDING_DENIED" => {
+            close_and_restore(&app);
+            Err(text)
+        }
+        Err(text) => {
+            close_and_restore(&app);
+            let _ = app.emit("screenshot-result", text);
+            Ok(())
+        }
+    }
+}
+
+/// 触发一次屏幕录制授权请求并打开系统设置（仅 macOS 需要）
+#[tauri::command]
+pub fn open_screen_recording_settings() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        // 先请求一次，让系统把 fEditor 登记到录屏权限列表
+        let _ = unsafe { CGRequestScreenCaptureAccess() };
+        std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+            .status()
+            .map_err(|error| format!("无法打开系统设置：{error}"))?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Err("当前平台不需要屏幕录制权限".into())
+    }
 }
