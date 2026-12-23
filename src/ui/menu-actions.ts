@@ -9,6 +9,7 @@ import { checkToml, checkYaml, formatTomlText, formatYamlText } from "../editor/
 import { findNext, findPrevious, replaceAllMatches } from "../editor/search";
 import { openWholeFileSearch } from "../editor/find-dialog";
 import { openDiffFind } from "../git/diff-find";
+import { openPreviewFind } from "./preview-find";
 import { toggleToc } from "../preview/toc";
 import { openSettingsDialog } from "../app/settings";
 import { printActiveMarkdown, togglePreview, toggleSplitPreview } from "../preview/preview-panel";
@@ -108,15 +109,25 @@ async function formatJsonTab(): Promise<void> {
 }
 
 async function openSearchInEditor(withReplace: boolean): Promise<void> {
-  if (!ensureEditMode()) return;
   const active = app.store.active;
+  if (!active) return;
+  if (active.binary) {
+    showTransientStatus("该文件为只读预览");
+    return;
+  }
+  // 预览模式搜的是渲染后的 DOM，直接开预览查找，不再强制切回代码模式
+  if (active.preview && !active.split) {
+    openPreviewFind();
+    return;
+  }
+  if (!ensureEditMode()) return;
   // 大文件只读浏览没有加载全文，Ctrl+F 直接搜整份文件
-  if (active?.large) {
+  if (active.large) {
     openWholeFileSearch();
     return;
   }
   // 对比视图是纯 DOM 渲染，编辑器查找搜不到它的内容，走专用弹框
-  if (active?.diff) {
+  if (active.diff) {
     openDiffFind();
     return;
   }

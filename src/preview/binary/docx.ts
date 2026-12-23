@@ -94,7 +94,7 @@ function buildDocxTocPanel(
     items.push({
       level: entry.level,
       text: entry.text,
-      onClick: () => target?.scrollIntoView({ block: "start", behavior: "smooth" }),
+      onClick: () => target?.scrollIntoView({ block: "start", behavior: "instant" }),
     });
   }
   buildDocxToc(path, items);

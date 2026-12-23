@@ -3585,6 +3585,19 @@ body.editor-maximized #split-resizer {
   border-radius: 2px;
 }
 
+/* 预览查找：命中词与当前定位的样式，语义同对比页查找 */
+.preview-hit-word {
+  background: rgba(230, 219, 116, 0.55);
+  border-radius: 2px;
+}
+
+.preview-hit-word.preview-hit-current {
+  background: rgba(230, 140, 40, 0.8);
+  color: #1a1a1a;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .diff-row.diff-find-current {
   outline: 2px solid var(--accent);
   outline-offset: -1px;

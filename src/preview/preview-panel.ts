@@ -19,6 +19,7 @@ import type { Tab } from "../core/tab-model";
 import { type TabStore } from "../tabs/tabs";
 import { buildToc, syncTocVisibility } from "./toc";
 import { renderWhiteboard } from "./whiteboard";
+import { resetPreviewFind } from "../ui/preview-find";
 
 const editorHost = document.getElementById("editor-host") as HTMLDivElement;
 const previewWrap = document.getElementById("preview-wrap") as HTMLDivElement;
@@ -158,6 +159,8 @@ export function hidePreview(): void {
   splitResizer.hidden = true;
   previewWrap.hidden = true;
   editorHost.hidden = false;
+  // 预览内容即将消失，预览查找弹框一并关掉并清掉高亮
+  resetPreviewFind();
   // 面板已隐藏，恢复「允许记录滚动」的状态，避免下次预览无法记忆位置
   suppressScroll = false;
   // 文本类思维导图预览的缩放/拖动监听也一并释放
@@ -232,6 +235,9 @@ export function isPreviewable(title: string): boolean {
 
 export async function showPreview(tab: Tab): Promise<void> {
   if (!isPreviewable(tab.title)) return;
+
+  // DOM 即将重建，旧的查找命中节点全部作废，先清掉弹框高亮
+  resetPreviewFind();
 
   // CSV/TSV：表格预览直接取编辑器当前文本，编辑与预览内容实时一致
   if (isCsv(tab.title)) {
@@ -558,7 +564,8 @@ async function handlePreviewLink(event: MouseEvent): Promise<void> {
     event.preventDefault();
     const id = decodeURIComponent(href.slice(1));
     const heading = previewHost.querySelector<HTMLElement>(`#${CSS.escape(id)}`);
-    heading?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // 瞬时定位，与目录点击跳转保持一致
+    heading?.scrollIntoView({ block: "start", behavior: "instant" });
     return;
   }
   if (/^(https?:|mailto:)/i.test(href)) {

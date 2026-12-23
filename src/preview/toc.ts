@@ -78,7 +78,8 @@ export function buildToc(): void {
       level: Number(heading.tagName.slice(1)),
       text: text || "（无标题）",
       onClick: () => {
-        heading.scrollIntoView({ block: "start", behavior: "smooth" });
+        // 瞬时定位：长文档用平滑动画要滚好几秒，体验差
+        heading.scrollIntoView({ block: "start", behavior: "instant" });
         // 分栏时把编辑器光标同步到对应标题行，点目录两侧一起定位
         if (store?.active?.split && Number.isFinite(sourceLine) && sourceLine >= 0) {
           editor?.gotoLine(sourceLine + 1);
