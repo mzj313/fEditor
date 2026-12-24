@@ -15,6 +15,8 @@
   --sidebar-width: 240px;
   --toc-width: 220px;
   --terminal-height: 220px;
+  /* 文件树里的文件夹图标颜色：与文件图标的中性灰拉开区分 */
+  --tree-folder: #d1a03c;
   /* 界面字号：标签栏/侧栏/状态栏/弹窗等 HTML 界面文字，由设置面板调节 */
   --ui-font-size: 14px;
   /* 预览代码块配色：浅色主题参考 GitHub */
@@ -48,6 +50,8 @@
   --selection: rgba(102, 217, 239, 0.24);
   --selection-strong: rgba(102, 217, 239, 0.36);
   --match: rgba(230, 219, 116, 0.35);
+  /* 深色主题下的文件夹图标：偏暖黄，与 Monokai 背景对比清晰 */
+  --tree-folder: #e6c07b;
   /* 预览代码块沿用 Monokai 色板，与编辑器里的观感一致 */
   --code-bg: #1e1f1c;
   --hl-comment: #75715e;
@@ -836,6 +840,34 @@ body.resizing-y {
   line-height: 1.45;
   color: var(--text-dim);
   text-align: center;
+}
+
+/* 目录与文件图标：目录实心暖色、文件灰色描边，一眼能分清类型 */
+.tree-icon {
+  display: inline-flex;
+  flex: 0 0 14px;
+  height: 14px;
+  /* 与文件名首行文字对齐 */
+  margin-top: 2px;
+}
+
+.tree-icon svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.tree-icon.dir {
+  color: var(--tree-folder);
+}
+
+.tree-icon.file {
+  color: var(--text-dim);
+}
+
+/* 当前文件行整行强调色，图标跟随文字颜色保持一致 */
+.tree-row.active .tree-icon {
+  color: inherit;
 }
 
 .tree-name {

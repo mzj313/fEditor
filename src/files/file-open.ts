@@ -16,7 +16,7 @@ import {
   type ReadTextResult,
 } from "../tabs/tab-lifecycle";
 import { basename, normalizePath } from "../core/format";
-import { binaryKindOf, isSvg } from "../core/file-kind";
+import { binaryKindOf, isExcel, isSvg } from "../core/file-kind";
 import type { BinaryKind } from "../core/file-kind";
 import type { Tab } from "../core/tab-model";
 import { createTab, nextUntitledTitle } from "../tabs/tabs";
@@ -42,8 +42,23 @@ export function initFileOpen(d: FileOpenDeps): void {
   deps = d;
 }
 
+/** Excel 表格不解析，交给系统默认程序（Excel / Numbers）打开，不创建标签 */
+async function openInSystemApp(path: string): Promise<void> {
+  try {
+    await invoke("open_path_external", { path });
+    showTransientStatus(`已用系统默认程序打开 ${basename(path)}`);
+  } catch (error) {
+    await message(`无法用默认程序打开：\n${path}\n\n${error}`);
+  }
+}
+
 export async function openPath(path: string, activateAfter = true, record = false): Promise<void> {
   const { store } = app;
+  // 二进制表格没有对应的预览实现，直接交给系统，避免落到「无法以文本方式打开」
+  if (isExcel(path)) {
+    await openInSystemApp(path);
+    return;
+  }
   const normalized = normalizePath(path);
   const existing = store.tabs.find(
     (tab) => tab.path && !tab.diff && normalizePath(tab.path) === normalized,
@@ -189,6 +204,11 @@ async function openBinaryTab(
  */
 export async function openFileFromTree(path: string, mode: OpenMode): Promise<void> {
   const { store } = app;
+  // Excel 表格走系统默认程序，复用当前文本标签的路径必须提前拦下
+  if (isExcel(path)) {
+    await openInSystemApp(path);
+    return;
+  }
   const normalized = normalizePath(path);
   const kind = binaryKindOf(path);
   // 双击音频立即播放：提前标记，等标签渲染完成后自动开始

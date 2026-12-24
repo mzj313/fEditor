@@ -43,6 +43,11 @@ export function isCsv(title: string): boolean {
   return lower.endsWith(".csv") || lower.endsWith(".tsv");
 }
 
+/** Excel 二进制表格：编辑器内不解析，直接交给系统默认程序（Excel / Numbers）打开 */
+export function isExcel(title: string): boolean {
+  return /\.(xlsx|xlsm|xlsb|xls)$/i.test(title);
+}
+
 /** PDF / Word / 图片 / 音视频 / XMind / 压缩包走只读预览，不进入文本编辑器。 */
 export function binaryKindOf(title: string): BinaryKind | null {
   const lower = title.toLowerCase();

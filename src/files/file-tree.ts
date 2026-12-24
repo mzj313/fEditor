@@ -23,6 +23,13 @@ export type OpenMode = "reuse" | "newTab";
 /** 此电脑虚拟根的缓存键：真实路径不可能包含它，不会冲突 */
 const COMPUTER_KEY = "::{computer}";
 
+// 目录/文件图标用内联 SVG：不依赖字体图标，缺字时也不会显示成方块。
+// 目录为实心、文件为描边，配合 CSS 颜色区分，扫一眼就能分清类型。
+const FOLDER_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.7 4.2A1.7 1.7 0 0 1 3.4 2.5h2.2c.45 0 .88.18 1.2.5l1 1h4.8a1.7 1.7 0 0 1 1.7 1.7v6.1a1.7 1.7 0 0 1-1.7 1.7H3.4a1.7 1.7 0 0 1-1.7-1.7V4.2Z" fill="currentColor"/></svg>';
+const FILE_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.3 1.8h4.5l4.1 4.1v8.3H4.3V1.8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8.8 1.9V6h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+
 export interface TreeEntryPlus extends TreeEntry {
   /** 此电脑视图的返回工作区行等特殊行的标记 */
   special?: string;
@@ -544,6 +551,12 @@ export class FileTree {
     // 目录用三角提示展开状态，文件位留空以保持列对齐
     if (entry.isDir) twisty.textContent = this.expanded.has(entry.path) ? "▾" : "▸";
     row.appendChild(twisty);
+
+    // 图标区分类型：目录暖色实心文件夹，文件灰色描边文档
+    const icon = document.createElement("span");
+    icon.className = `tree-icon ${entry.isDir ? "dir" : "file"}`;
+    icon.innerHTML = entry.isDir ? FOLDER_ICON : FILE_ICON;
+    row.appendChild(icon);
 
     const name = document.createElement("span");
     name.className = "tree-name";
