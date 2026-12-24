@@ -245,7 +245,23 @@ export class TerminalPanel {
     // 普通单击直接放行，不干扰原有的文本选择与光标定位（与 VSCode 交互一致）。
     term.registerLinkProvider({
       provideLinks: (lineNumber, callback) => {
-        const text = term.buffer.active.getLine(lineNumber - 1)?.translateToString(true) ?? "";
+        const line = term.buffer.active.getLine(lineNumber - 1);
+        if (!line) {
+          callback(undefined);
+          return;
+        }
+        // 逐格拼出行文本并记录每个字符的起始列：中文等宽字符在缓冲区里
+        // 占 2 列但字符串里只算 1 个字符，直接拿字符串下标当列号，
+        // 前面带中文的行链接下划线会整体左移
+        let text = "";
+        const columns: number[] = [];
+        for (let x = 0; x < line.length; x++) {
+          const chars = line.getCell(x)?.getChars() ?? "";
+          // 空格与宽字符的右半格 getChars() 为空，跳过
+          if (!chars) continue;
+          columns.push(x);
+          text += chars;
+        }
         const matches = [...text.matchAll(TERMINAL_LINK_PATTERN)];
         if (!matches.length) {
           callback(undefined);
@@ -255,12 +271,15 @@ export class TerminalPanel {
           matches.map((match) => {
             // 行尾的句读标点不属于 URL（如 "……3000/。"），裁掉避免整段当链接打开
             const url = match[0].replace(/[.,;:)\]>'"}。，；：）】]+$/, "");
-            const start = match.index ?? 0;
+            const index = match.index ?? 0;
+            // URL 本身是 ASCII，每个字符占 1 列；起止列从字符下标换算回列号
+            const startColumn = columns[index];
+            const endColumn = columns[index + url.length - 1] + 1;
             return {
-              // xterm 的列号从 1 开始
+              // xterm 的列号从 1 开始，end 为开区间
               range: {
-                start: { x: start + 1, y: lineNumber },
-                end: { x: start + url.length + 1, y: lineNumber },
+                start: { x: startColumn + 1, y: lineNumber },
+                end: { x: endColumn + 1, y: lineNumber },
               },
               text: url,
               activate: (event, url) => {
