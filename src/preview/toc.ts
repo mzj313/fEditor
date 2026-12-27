@@ -126,7 +126,9 @@ function renderTocDom(items: TocItem[]): void {
 
   for (const item of items) {
     const link = document.createElement("a");
-    link.className = "toc-item";
+    // 目录条目按标题层级带类名，样式里据此与预览正文用同一套配色
+    const level = Math.min(6, Math.max(1, item.level));
+    link.className = `toc-item toc-level-${level}`;
     // href="#" 保持链接语义但阻止默认导航，跳转完全由 onClick 接管
     link.href = "#";
     link.style.paddingLeft = `${(item.level - 1) * 12}px`;

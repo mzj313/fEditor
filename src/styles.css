@@ -1111,6 +1111,20 @@ body.editor-maximized #split-resizer {
   white-space: nowrap;
 }
 
+/* 目录里的章节按标题层级配色，与预览正文的标题色保持一致。
+   放在 :hover 之前，悬停时仍由后面的规则接管高亮色 */
+.toc-item.toc-level-1,
+.toc-item.toc-level-2 {
+  color: var(--preview-heading);
+}
+
+.toc-item.toc-level-3,
+.toc-item.toc-level-4,
+.toc-item.toc-level-5,
+.toc-item.toc-level-6 {
+  color: var(--preview-heading-sub);
+}
+
 .toc-item:hover {
   background: var(--accent-soft);
   color: var(--accent);
