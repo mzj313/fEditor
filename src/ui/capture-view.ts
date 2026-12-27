@@ -582,11 +582,12 @@ window.addEventListener("mousemove", (event) => {
     return;
   }
 
-  // 选择模式：拖动超过 3px 才算重选，单击不动保留原选区
-  if (!pendingSelect) return;
-  if (Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY) <= 3) return;
-  pendingSelect = false;
-  annotations = [];
+  // 选择模式：拖动超过 3px 才开始重选，之后每次移动都要实时刷新选区
+  if (pendingSelect) {
+    if (Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY) <= 3) return;
+    pendingSelect = false;
+    annotations = [];
+  }
   setSelection(normalize(startX, startY, event.clientX, event.clientY));
 });
 
