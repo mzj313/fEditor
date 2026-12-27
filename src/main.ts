@@ -41,7 +41,11 @@ import {
 import { initPreviewPanel, notifyMarkdownEdit, refreshBinaryView } from "./preview/preview-panel";
 import { initLargeFile } from "./files/large-file";
 import { warmMarkdownRenderer } from "./preview/preview";
-import { initPreviewTranslate } from "./editor/translate-tooltip";
+import {
+  initPreviewTranslate,
+  isHoverTranslateEnabled,
+  setHoverTranslateEnabled,
+} from "./editor/translate-tooltip";
 import { initAppContext, app } from "./app/app-context";
 import { bindMaximizeControls } from "./ui/maximize";
 import {
@@ -86,6 +90,7 @@ const store = new TabStore();
 const tabbar = document.getElementById("tabs") as HTMLDivElement;
 const newTabButton = document.getElementById("new-tab") as HTMLButtonElement;
 const editorHost = document.getElementById("editor-host") as HTMLDivElement;
+const previewHost = document.getElementById("preview-host") as HTMLDivElement;
 const blockToggle = document.getElementById("block-toggle") as HTMLButtonElement;
 const closeFolderButton = document.getElementById("close-folder") as HTMLButtonElement;
 const rootUpButton = document.getElementById("root-up") as HTMLButtonElement;
@@ -270,6 +275,50 @@ editorHost.addEventListener("contextmenu", (event) => {
         view.focus();
       },
     },
+    { type: "separator" },
+    translateMenuEntry(),
+  ]);
+});
+
+/** 划词翻译（即悬停翻译）的右键开关：编辑器与预览共用同一份状态 */
+function translateMenuEntry() {
+  return {
+    type: "item" as const,
+    // 标签按当前状态生成，菜单每次打开都会重新构建
+    label: isHoverTranslateEnabled() ? "关闭划词翻译" : "开启划词翻译",
+    action: () => {
+      const enabled = !isHoverTranslateEnabled();
+      setHoverTranslateEnabled(enabled);
+      showTransientStatus(
+        enabled ? "划词翻译已开启：选中文本后悬停查看译文" : "划词翻译已关闭",
+      );
+    },
+  };
+}
+
+/** 预览区右键菜单：预览是只读 DOM，复制选中文本、全选与划词翻译 */
+previewHost.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  showContextMenu(event.clientX, event.clientY, [
+    {
+      type: "item",
+      label: "复制",
+      action: () => writeClipboard(window.getSelection()?.toString() ?? ""),
+    },
+    {
+      type: "item",
+      label: "全选",
+      action: () => {
+        const selection = window.getSelection();
+        if (!selection) return;
+        const range = document.createRange();
+        range.selectNodeContents(previewHost);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      },
+    },
+    { type: "separator" },
+    translateMenuEntry(),
   ]);
 });
 
