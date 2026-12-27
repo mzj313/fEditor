@@ -1244,7 +1244,8 @@ pub fn read_file_base64(
 
 /// 手写 base64 解码，与 encode_base64 配对使用；
 /// 前端粘贴图片时从剪贴板拿到的是 data URL，去掉前缀后走这里还原字节。
-fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+/// 截图标注合成后的 PNG 也用同一条路径传给后端。
+pub(crate) fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
     fn value(byte: u8) -> Option<u8> {
         match byte {
             b'A'..=b'Z' => Some(byte - b'A'),

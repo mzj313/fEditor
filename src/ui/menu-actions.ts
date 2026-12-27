@@ -372,6 +372,10 @@ export async function handleMenuAction(action: string): Promise<void> {
     await captureScreenshot();
     return;
   }
+  if (action === "tools.screenshotSelf") {
+    await captureScreenshot(true);
+    return;
+  }
 
   // 插件自己声明菜单 id：命中即由插件宿主打开，主程序不需要逐个维护 case
   if (openPluginByMenuId(action)) return;

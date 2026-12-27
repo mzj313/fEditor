@@ -157,7 +157,7 @@ fn close_and_restore(app: &AppHandle) {
 
 /// 应用内菜单与全局快捷键的统一入口：抓屏并打开圈选窗口
 pub async fn begin_capture(app: AppHandle) {
-    match run_begin(&app).await {
+    match run_begin(&app, false).await {
         Ok(()) => {}
         // 全局快捷键路径没有弹窗，只在状态栏提示，其他功能照常使用
         Err(text) if text == "SCREEN_RECORDING_DENIED" => {
@@ -172,7 +172,7 @@ pub async fn begin_capture(app: AppHandle) {
     }
 }
 
-async fn run_begin(app: &AppHandle) -> Result<(), String> {
+async fn run_begin(app: &AppHandle, include_self: bool) -> Result<(), String> {
     // 没有录屏权限时直接返回：不隐藏主窗口、不调用系统抓屏，避免触发系统弹窗
     #[cfg(target_os = "macos")]
     if !unsafe { CGPreflightScreenCaptureAccess() } {
@@ -189,17 +189,22 @@ async fn run_begin(app: &AppHandle) -> Result<(), String> {
         }
     }
 
-    // 可见窗口会进截屏画面，先隐藏；最小化的拍不到，不用动
-    let minimized = window
-        .as_ref()
-        .and_then(|window| window.is_minimized().ok())
-        .unwrap_or(false);
-    if !minimized {
-        if let Some(window) = &window {
-            let _ = window.hide();
+    if include_self {
+        // 截取 fEditor 自己的内容：保留主窗口不隐藏，稍等菜单收起与界面重绘
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    } else {
+        // 可见窗口会进截屏画面，先隐藏；最小化的拍不到，不用动
+        let minimized = window
+            .as_ref()
+            .and_then(|window| window.is_minimized().ok())
+            .unwrap_or(false);
+        if !minimized {
+            if let Some(window) = &window {
+                let _ = window.hide();
+            }
+            // 等窗口真正隐藏，避免把自己拍进原图
+            std::thread::sleep(std::time::Duration::from_millis(200));
         }
-        // 等窗口真正隐藏，避免把自己拍进原图
-        std::thread::sleep(std::time::Duration::from_millis(200));
     }
 
     let grab = tauri::async_runtime::spawn_blocking(grab_screen)
@@ -265,37 +270,14 @@ pub fn capture_image_path() -> Option<String> {
         .map(|path| path.to_string_lossy().to_string())
 }
 
-/// 圈选完成：按物理像素坐标从原图裁剪，复制到剪贴板
+/// 圈选完成：前端已按物理像素把选区与标注合成为 PNG（base64），
+/// 后端只负责落到临时文件、写剪贴板并恢复主窗口。
 #[tauri::command]
-pub async fn finish_capture(
-    app: AppHandle,
-    x: i32,
-    y: i32,
-    width: u32,
-    height: u32,
-) -> Result<(), String> {
-    // 先取原图再关窗：close_and_restore 会清掉临时文件
-    let source = TEMP_PATH
-        .lock()
-        .ok()
-        .and_then(|slot| slot.clone())
-        .ok_or("截图数据已失效")?;
-
+pub async fn finish_capture(app: AppHandle, png_base64: String) -> Result<(), String> {
     let result = (|| -> Result<(), String> {
-        let image = image::open(&source)
-            .map_err(|error| format!("读取截图失败：{error}"))?
-            .into_rgba8();
-        // 坐标按物理像素；image 的 crop 会在越界时自动收敛
-        let cropped = image::imageops::crop_imm(
-            &image,
-            x.max(0) as u32,
-            y.max(0) as u32,
-            width.max(1),
-            height.max(1),
-        )
-        .to_image();
+        let bytes = crate::fs_service::decode_base64(&png_base64)?;
         let temp = temp_path();
-        cropped.save(&temp).map_err(|error| format!("写入临时文件失败：{error}"))?;
+        std::fs::write(&temp, bytes).map_err(|error| format!("写入临时文件失败：{error}"))?;
         let copied = copy_image_to_clipboard(&temp).is_ok();
         let _ = std::fs::remove_file(&temp);
         if copied {
@@ -323,10 +305,11 @@ pub async fn cancel_capture(app: AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// 应用内菜单触发的入口（与全局快捷键走同一条链路）
+/// 应用内菜单触发的入口（与全局快捷键走同一条链路）。
+/// `include_self` 为 true 时保留主窗口不隐藏，用于截取 fEditor 自身内容。
 #[tauri::command]
-pub async fn start_capture(app: AppHandle) -> Result<(), String> {
-    match run_begin(&app).await {
+pub async fn start_capture(app: AppHandle, include_self: Option<bool>) -> Result<(), String> {
+    match run_begin(&app, include_self.unwrap_or(false)).await {
         Ok(()) => Ok(()),
         // 菜单入口把权限缺失返回给前端，由前端弹「去授权」提示
         Err(text) if text == "SCREEN_RECORDING_DENIED" => {

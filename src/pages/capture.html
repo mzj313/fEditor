@@ -24,6 +24,15 @@
         object-fit: fill;
       }
 
+      /* 标注层：位于原图之上、压暗遮罩之下，不参与命中测试 */
+      #annotations {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+      }
+
       #mask {
         position: fixed;
         inset: 0;
@@ -65,39 +74,143 @@
         white-space: nowrap;
       }
 
-      /* 选区右下角的操作按钮 */
-      #toolbar {
+      /* 选区下方的工具条：标注工具、颜色、线宽与复制/取消 */
+      #tools {
         position: fixed;
         display: none;
-        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+        /* 小选区下也不超出窗口，放不下时自动换行 */
+        max-width: calc(100vw - 16px);
+        padding: 5px 8px;
+        border-radius: 8px;
+        background: rgba(24, 24, 24, 0.94);
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
         z-index: 20;
       }
 
-      #toolbar button {
-        padding: 5px 14px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
+      #tools button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 26px;
+        height: 26px;
+        padding: 0 6px;
+        border: 1px solid transparent;
         border-radius: 6px;
-        background: rgba(24, 24, 24, 0.92);
+        background: transparent;
         color: #e8e8e8;
-        font: 12px/1.5 "Microsoft YaHei", system-ui, sans-serif;
+        font: 12px/1.5 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
         cursor: pointer;
       }
 
-      #toolbar button:hover {
+      #tools button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      #tools button.active {
         background: rgba(70, 130, 240, 0.9);
+        color: #fff;
+      }
+
+      #tools svg {
+        display: block;
+        width: 15px;
+        height: 15px;
+      }
+
+      /* 工具条分组分隔线 */
+      #tools .sep {
+        width: 1px;
+        height: 18px;
+        margin: 0 3px;
+        background: rgba(255, 255, 255, 0.18);
+      }
+
+      /* 颜色圆点 */
+      #tools .swatch {
+        width: 16px;
+        height: 16px;
+        min-width: 16px;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.45);
+        background: var(--c);
+      }
+
+      #tools .swatch.active {
         border-color: transparent;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+      }
+
+      #ok {
+        color: #7cf29c;
+      }
+
+      #cancel {
+        color: #ff9a9a;
+      }
+
+      /* 文字标注输入框：跟随点击位置，字体颜色与字号跟随当前设置 */
+      #text-input {
+        position: fixed;
+        display: none;
+        z-index: 40;
+        margin: 0;
+        padding: 0 2px;
+        border: 1px dashed rgba(120, 180, 255, 0.9);
+        border-radius: 3px;
+        background: rgba(0, 0, 0, 0.28);
+        outline: none;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
       }
     </style>
   </head>
   <body>
     <img id="shot" alt="" />
+    <canvas id="annotations"></canvas>
     <canvas id="mask"></canvas>
-    <div id="tip">拖拽圈选区域 · Enter 或双击复制 · Esc 取消</div>
+    <div id="tip">拖拽圈选区域 · 选好后可标注 · 拖边缘调整 · Enter 或双击复制 · Esc 取消</div>
     <div id="size-label"></div>
-    <div id="toolbar">
+    <div id="tools">
+      <button class="tool" data-tool="rect" title="矩形">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+      </button>
+      <button class="tool" data-tool="ellipse" title="椭圆">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="5.5" ry="4.4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>
+      </button>
+      <button class="tool" data-tool="arrow" title="箭头">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M13 3H8.6M13 3v4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <button class="tool" data-tool="pen" title="画笔">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 13.2l.8-3 7-7a1.3 1.3 0 0 1 1.9 0l.3.3a1.3 1.3 0 0 1 0 1.9l-7 7-3 .8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg>
+      </button>
+      <button class="tool" data-tool="text" title="文字">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12.8 8 3l4 9.8M5.7 9.6h4.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <span class="sep"></span>
+      <button id="undo" title="撤销（Ctrl+Z）">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.4 8a4.8 4.8 0 1 1 1.5 3.5M3.2 4.2v3.9h3.9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+      <span class="sep"></span>
+      <button class="swatch" data-color="#ff3b30" style="--c: #ff3b30" title="红色"></button>
+      <button class="swatch" data-color="#ff9500" style="--c: #ff9500" title="橙色"></button>
+      <button class="swatch" data-color="#ffcc00" style="--c: #ffcc00" title="黄色"></button>
+      <button class="swatch" data-color="#34c759" style="--c: #34c759" title="绿色"></button>
+      <button class="swatch" data-color="#0a84ff" style="--c: #0a84ff" title="蓝色"></button>
+      <button class="swatch" data-color="#af52de" style="--c: #af52de" title="紫色"></button>
+      <button class="swatch" data-color="#ffffff" style="--c: #ffffff" title="白色"></button>
+      <button class="swatch" data-color="#1c1c1e" style="--c: #1c1c1e" title="黑色"></button>
+      <span class="sep"></span>
+      <button class="width" data-width="2" title="细线">细</button>
+      <button class="width" data-width="4" title="中等">中</button>
+      <button class="width" data-width="6" title="粗线">粗</button>
+      <span class="sep"></span>
       <button id="ok" title="复制到剪贴板（Enter）">✔ 复制</button>
       <button id="cancel" title="取消（Esc）">✕ 取消</button>
     </div>
+    <input id="text-input" type="text" spellcheck="false" autocomplete="off" />
     <script type="module" src="/src/ui/capture-view.ts"></script>
   </body>
 </html>

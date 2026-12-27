@@ -360,6 +360,14 @@ fn setup_menu(app: &tauri::App) -> tauri::Result<()> {
                 true,
                 Some("CmdOrCtrl+Alt+S"),
             )?,
+            // 正常截图会先隐藏主窗；这一项保留主窗，用来截 fEditor 自己的内容
+            &MenuItem::with_id(
+                app,
+                "tools.screenshotSelf",
+                "区域截图（含本窗口）…",
+                true,
+                None::<&str>,
+            )?,
         ],
     )?;
 
