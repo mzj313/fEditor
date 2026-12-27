@@ -32,6 +32,9 @@
   --hl-meta: #6a737d;
   --hl-symbol: #e36209;
   --hl-tag: #22863a;
+  /* 预览标题配色：与正文拉开层次，避免长文里各级标题糊成一片 */
+  --preview-heading: #1f4d8f;
+  --preview-heading-sub: #2f6fdb;
   color-scheme: light;
 }
 
@@ -65,6 +68,9 @@
   --hl-meta: #75715e;
   --hl-symbol: #ae81ff;
   --hl-tag: #f92672;
+  /* 深色下正文是近白色，标题改用暖黄与青色，靠色相而不是亮度区分 */
+  --preview-heading: #e6db74;
+  --preview-heading-sub: #66d9ef;
   color-scheme: dark;
 }
 
@@ -1330,10 +1336,13 @@ body.editor-maximized #split-resizer {
 #preview-host h5,
 #preview-host h6 {
   scroll-margin-top: 8px;
+  color: var(--preview-heading-sub);
 }
 
+/* 一二级标题用更重的主色，往下递减，扫一眼就能看出章节层级 */
 #preview-host h1,
 #preview-host h2 {
+  color: var(--preview-heading);
   border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
 }
