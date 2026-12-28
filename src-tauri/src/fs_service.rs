@@ -1061,26 +1061,45 @@ pub fn save_file(
         .parent()
         .ok_or_else(|| "目标路径没有上级目录".to_string())?;
 
-    let mut tmp = tempfile::Builder::new()
+    // 系统保护目录（如 hosts 所在的 etc）普通权限连临时文件都建不了，
+    // 此时降级为直接写目标文件；仍被拒绝时给出可操作的提示
+    const PERMISSION_HINT: &str =
+        "该目录受系统保护，普通权限无法保存：请以管理员身份运行 fEditor，\
+         或把内容另存到其他位置后再手动替换。";
+
+    match tempfile::Builder::new()
         .prefix(".file-editor-")
         .tempfile_in(dir)
-        .map_err(|e| format!("无法创建临时文件：{e}"))?;
-    tmp.write_all(&bytes)
-        .map_err(|e| format!("写入临时文件失败：{e}"))?;
-    tmp.as_file()
-        .sync_all()
-        .map_err(|e| format!("落盘失败：{e}"))?;
-
-    #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = fs::metadata(&p)
-            .map(|m| m.permissions().mode())
-            .unwrap_or(0o644);
-        let _ = fs::set_permissions(tmp.path(), fs::Permissions::from_mode(mode));
-    }
+        Ok(mut tmp) => {
+            (|| -> Result<(), String> {
+                tmp.write_all(&bytes)
+                    .map_err(|e| format!("写入临时文件失败：{e}"))?;
+                tmp.as_file()
+                    .sync_all()
+                    .map_err(|e| format!("落盘失败：{e}"))?;
 
-    tmp.persist(&p).map_err(|e| format!("原子替换失败：{e}"))?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let mode = fs::metadata(&p)
+                        .map(|m| m.permissions().mode())
+                        .unwrap_or(0o644);
+                    let _ = fs::set_permissions(tmp.path(), fs::Permissions::from_mode(mode));
+                }
+
+                tmp.persist(&p).map_err(|e| format!("原子替换失败：{e}"))?;
+                Ok(())
+            })()?;
+        }
+        // 临时文件建不了时降级：目录可能只禁新建、文件本身可写，直接覆盖试试
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {
+            if fs::write(&p, &bytes).is_err() {
+                return Err(PERMISSION_HINT.to_string());
+            }
+        }
+        Err(e) => return Err(format!("无法创建临时文件：{e}")),
+    };
 
     let new_meta = fs::metadata(&p).map_err(|e| format!("写入后读取状态失败：{e}"))?;
     Ok(SaveResult {

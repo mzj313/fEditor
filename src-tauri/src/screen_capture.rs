@@ -63,7 +63,7 @@ fn grab_screen() -> Result<RgbaImage, String> {
             .map_err(|error| format!("抓取屏幕失败：{error}"))?;
         let _ = SelectObject(mem_dc, old);
 
-        let mut result: Result<RgbaImage, String> = Err("抓取屏幕失败".into());
+        let result: Result<RgbaImage, String>;
         // 请求自顶向下的 32 位 BGRA 数据
         let mut bmi = BITMAPINFO::default();
         bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
