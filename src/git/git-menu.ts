@@ -103,6 +103,9 @@ export async function showTreeMenu(entry: TreeEntry | null, event: MouseEvent): 
   entries.push({ type: "item", label: "在集成终端打开", action: () => void terminal?.open(target) });
   if (onFolder) {
     entries.push({ type: "item", label: "刷新", action: () => void tree?.refreshDir(target) });
+  } else if (entry) {
+    // 文件的「刷新」：重读所在目录，并把已打开的该文件标签从磁盘重新加载
+    entries.push({ type: "item", label: "刷新", action: () => void refreshFileEntry(entry) });
   }
   // 展开/折叠是低频视图操作，收进子菜单避免把主菜单撑长
   entries.push({
@@ -175,8 +178,34 @@ export async function showFolderMenu(dir: string, event: MouseEvent): Promise<vo
   showContextMenu(event.clientX, event.clientY, entries);
 }
 
-/** 任意目录的 Git 子菜单项；不在 git 仓库内时返回空数组，调用方据此决定是否追加 */
-export async function gitEntriesFor(dir: string): Promise<MenuEntry[]> {
+/**
+ * 文件的「刷新」：重读父目录列表，该文件已打开的标签再从磁盘重新加载。
+ * 有未保存修改时先确认，避免一次「刷新」悄悄丢掉编辑内容。
+ */
+async function refreshFileEntry(entry: TreeEntry): Promise<void> {
+  const path = normalizePath(entry.path);
+  await tree?.refreshDir(parentDir(entry.path));
+  let reloaded = 0;
+  for (const tab of app.store.tabs) {
+    if (!tab.path || normalizePath(tab.path) !== path) continue;
+    if (tab.dirty) {
+      const choice = await ask(
+        `“${tab.title}”有未保存的修改，刷新将从磁盘重新加载并丢弃这些修改。确定继续吗？`,
+        [
+          { label: "丢弃并重载", value: "reload", primary: true },
+          { label: "取消", value: "cancel" },
+        ],
+      );
+      if (choice !== "reload") continue;
+    }
+    tab.langApplied = false;
+    await reloadTab(tab);
+    reloaded += 1;
+  }
+  showTransientStatus(reloaded > 0 ? "已刷新并重新加载" : "已刷新");
+}
+
+/** 任意目录的 Git 子菜单项；不在 git 仓库内时返回空数组，调用方据此决定是否追加 */export async function gitEntriesFor(dir: string): Promise<MenuEntry[]> {
   const repo = await invoke<GitRepoInfo | null>("git_repo_info", { path: dir }).catch(
     () => null,
   );

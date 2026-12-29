@@ -267,6 +267,16 @@ async function showQuickMenu(path: string, event: MouseEvent): Promise<void> {
       action: () => revealPinned(path),
     },
     { type: "item", label: "在集成终端打开", action: () => void app.terminal.open(path) },
+    // 与文件树菜单一致：复制完整路径到剪贴板，成败都有状态栏提示
+    {
+      type: "item",
+      label: "复制路径",
+      action: () =>
+        navigator.clipboard.writeText(path).then(
+          () => showTransientStatus("已复制路径"),
+          () => showTransientStatus("复制路径失败"),
+        ),
+    },
     // 目录内容可能被外部程序改动：提供重读入口
     { type: "item", label: "刷新", action: () => void app.tree.refreshDir(path) },
     { type: "separator" },
