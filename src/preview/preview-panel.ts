@@ -20,6 +20,7 @@ import { type TabStore } from "../tabs/tabs";
 import { buildToc, syncTocVisibility } from "./toc";
 import { renderWhiteboard } from "./whiteboard";
 import { resetPreviewFind } from "../ui/preview-find";
+import { showSvgExportMenu } from "./svg-export";
 
 const editorHost = document.getElementById("editor-host") as HTMLDivElement;
 const previewWrap = document.getElementById("preview-wrap") as HTMLDivElement;
@@ -593,6 +594,14 @@ async function handlePreviewLink(event: MouseEvent): Promise<void> {
 
 previewHost.addEventListener("click", (event) => {
   void handlePreviewLink(event);
+});
+
+// SVG 预览右键：默认的复制/全选/划词翻译对图形没有意义，屏蔽掉换成导出菜单
+previewHost.addEventListener("contextmenu", (event) => {
+  const tab = store?.active;
+  if (!tab || !isSvg(tab.title)) return;
+  event.preventDefault();
+  showSvgExportMenu(tab, event);
 });
 
 /** 把当前 Markdown 文档渲染成与预览一致的 HTML，交给打印窗口生成 PDF */

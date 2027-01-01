@@ -659,6 +659,7 @@ pub fn run() {
             desktop_lyrics::set_desktop_lyrics_size,
             fs_service::pick_open_files,
             fs_service::pick_save_path,
+            fs_service::write_file_base64,
             fs_service::pick_open_folder,
             fs_service::set_root,
             fs_service::read_tree,

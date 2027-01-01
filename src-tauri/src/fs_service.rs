@@ -1540,19 +1540,26 @@ pub async fn pick_open_files(app: tauri::AppHandle) -> Result<Vec<String>, Strin
         .collect())
 }
 
+/// 保存对话框；filters 可选，图片导出等场景需要按扩展名过滤（文本保存也有默认过滤）
 #[tauri::command]
 pub async fn pick_save_path(
     app: tauri::AppHandle,
     default_name: String,
+    filter_name: Option<String>,
+    filter_extensions: Option<Vec<String>>,
 ) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
 
     let picked = tauri::async_runtime::spawn_blocking(move || {
-        app.dialog()
-            .file()
-            .set_file_name(&default_name)
-            .add_filter("文本文件", TEXT_EXTENSIONS)
-            .blocking_save_file()
+        let builder = app.dialog().file().set_file_name(&default_name);
+        let builder = if let (Some(name), Some(exts)) = (filter_name, filter_extensions) {
+            // add_filter 要 &[&str]，把 String 列表借出一层引用
+            let ext_refs: Vec<&str> = exts.iter().map(String::as_str).collect();
+            builder.add_filter(&name, &ext_refs)
+        } else {
+            builder.add_filter("文本文件", TEXT_EXTENSIONS)
+        };
+        builder.blocking_save_file()
     })
     .await
     .map_err(|e| format!("对话框线程异常：{e}"))?;
@@ -1560,6 +1567,15 @@ pub async fn pick_save_path(
     Ok(picked
         .and_then(|f| f.into_path().ok())
         .map(|p| display_path(&p)))
+}
+
+/// 把前端生成的 base64 数据写到指定路径（SVG 导出 PNG 等场景，路径已由保存对话框确认）
+#[tauri::command]
+pub fn write_file_base64(path: String, base64: String) -> Result<String, String> {
+    let bytes = decode_base64(&base64)?;
+    let target = PathBuf::from(&path);
+    fs::write(&target, bytes).map_err(|e| format!("写入 {} 失败：{e}", target.display()))?;
+    Ok(display_path(&target))
 }
 
 /// 把前端采集的启动分段计时写到本地缓存目录，供排查启动性能时查看
