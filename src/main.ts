@@ -296,8 +296,11 @@ function translateMenuEntry() {
   };
 }
 
-/** 预览区右键菜单：预览是只读 DOM，复制选中文本、全选与划词翻译 */
+/** 预览区右键菜单：预览是只读 DOM，复制选中文本、全选与划词翻译；SVG 预览走导出菜单 */
 previewHost.addEventListener("contextmenu", (event) => {
+  const active = store.active;
+  // SVG 图形上复制/全选没有意义，交给 svg-export 的导出菜单处理
+  if (active && isSvg(active.title)) return;
   event.preventDefault();
   showContextMenu(event.clientX, event.clientY, [
     {
